@@ -46,6 +46,19 @@ const campfireVisualNovel = classifyProject({
   title: '男性Vライバーノベルゲーム！「ニュー・ライフ」製作プロジェクト',
 });
 assert.equal(campfireVisualNovel.auto_classification, 'approved');
+const campfireNovelCardGame = classifyProject({
+  title: 'ナンパで戦う！？ノベル×カードゲーム『勇ざこ』制作プロジェクト',
+});
+assert.equal(campfireNovelCardGame.auto_classification, 'approved');
+assert.equal(classifyProject({
+  title: '『勇者がざぁこで魔王ちゃんを倒せるの？』PCゲーム制作プロジェクト',
+}).auto_classification, 'approved');
+assert.equal(classifyProject({
+  title: 'オリジナルのアナログカードゲーム制作プロジェクト',
+}).auto_classification, 'rejected');
+assert.equal(classifyProject({
+  title: 'Pixel art roguelike RPG official merchandise and plush rewards',
+}).auto_classification, 'approved');
 for (const title of [
   'Santa Soars: A New Festive NES Arcade Game',
   'プレイヤーが主人公となるWebゲーム「鏡の占い師KAGAMI」',

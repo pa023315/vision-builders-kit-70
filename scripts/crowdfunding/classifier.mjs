@@ -51,10 +51,10 @@ const POSITIVE_SIGNALS = [
   'ゲームプレイ',
 ];
 
-const GAME_FORMAT = /\b(?:video games?|pc games?|windows game|mac game|indie games?|visual novel|metroidvania|roguelike|jrpg|srpg)\b|\b(?:nes|snes|game boy) (?:[a-z-]+ ){0,2}games?\b|ビデオゲーム|デジタルゲーム|(?:pc|web|ブラウザ|adv|ノベル|シューティング|アクション)ゲーム|ゲーム化.{0,12}dlc|ローグライク|インディーゲーム/u;
+const GAME_FORMAT = /\b(?:video games?|pc games?|windows game|mac game|mobile games?|smartphone games?|console games?|browser games?|web games?|indie games?|visual novel|metroidvania|roguelike|jrpg|srpg)\b|\b(?:nes|snes|game boy) (?:[a-z-]+ ){0,2}games?\b|ビデオゲーム|デジタルゲーム|(?:pc|web|ブラウザ|スマホ|モバイル|携帯|家庭用|コンシューマー|adv|ノベル|シューティング|アクション)ゲーム|ノベル[×xX・]?カード(?:バトル)?ゲーム|ゲーム化.{0,12}dlc|ローグライク|インディーゲーム/u;
 const GAME_RELEASE = /\b(?:coming to|launch(?:ing)? on|releas(?:e|ing) on|available on|for)\s+(?:steam|nintendo switch|playstation|ps5|xbox|itch\.io)\b|steam版|switch版|playstation版|xbox版/u;
 const NON_GAME_PURPOSE = /\b(?:course|tutorial|workshop|convention|festival|documentary|gaming pc|streaming setup|learn to (?:build|make|develop))\b|講座|ワークショップ|交流会|購入プロジェクト/u;
-const PHYSICAL_FORMAT = /\b(?:board games?|tabletop|trpg|tcg|playing cards?)\b|ボードゲーム|ボドゲ|トレーディングカード|リアル[・\s-]*デスゲーム|体験型エンタメ/u;
+const PHYSICAL_FORMAT = /\b(?:board games?|tabletop|trpg|tcg|playing cards?)\b|ボードゲーム|ボドゲ|アナログ.{0,8}ゲーム|実物.{0,8}(?:カード|ゲーム)|トレーディングカード|リアル[・\s-]*デスゲーム|体験型エンタメ/u;
 
 const NEGATIVE_SIGNALS = [
   'board game',
@@ -80,9 +80,7 @@ const NEGATIVE_SIGNALS = [
   'vtuber event',
   'goods',
   'ボードゲーム',
-  'カードゲーム',
   'ボドゲ',
-  'グッズ',
   '書籍',
   '漫画',
   '展示',
@@ -170,7 +168,7 @@ export function classifyProject(project = {}) {
   let auto_classification = 'review';
   if (PHYSICAL_FORMAT.test(title) || (negativeMatches.length > 0 && !describesGame && positiveMatches.length === 0)) {
     auto_classification = 'rejected';
-  } else if (describesGame && !conflictingPurpose && negativeMatches.length === 0) {
+  } else if (describesGame && !conflictingPurpose) {
     auto_classification = 'approved';
   }
   const reasons = buildReasons(positiveMatches, negativeMatches);
