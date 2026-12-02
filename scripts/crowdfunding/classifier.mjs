@@ -51,7 +51,7 @@ const POSITIVE_SIGNALS = [
   'ゲームプレイ',
 ];
 
-const GAME_FORMAT = /\b(?:video games?|pc games?|windows game|mac game|indie games?|visual novel|metroidvania|roguelike|jrpg)\b|ビデオゲーム|デジタルゲーム|pcゲーム|advゲーム|ノベルゲーム|シューティングゲーム|アクションゲーム|ローグライク|インディーゲーム/u;
+const GAME_FORMAT = /\b(?:video games?|pc games?|windows game|mac game|indie games?|visual novel|metroidvania|roguelike|jrpg|srpg)\b|\b(?:nes|snes|game boy) (?:[a-z-]+ ){0,2}games?\b|ビデオゲーム|デジタルゲーム|(?:pc|web|ブラウザ|adv|ノベル|シューティング|アクション)ゲーム|ゲーム化.{0,12}dlc|ローグライク|インディーゲーム/u;
 const GAME_RELEASE = /\b(?:coming to|launch(?:ing)? on|releas(?:e|ing) on|available on|for)\s+(?:steam|nintendo switch|playstation|ps5|xbox|itch\.io)\b|steam版|switch版|playstation版|xbox版/u;
 const NON_GAME_PURPOSE = /\b(?:course|tutorial|workshop|convention|festival|documentary|gaming pc|streaming setup|learn to (?:build|make|develop))\b|講座|ワークショップ|交流会|購入プロジェクト/u;
 const PHYSICAL_FORMAT = /\b(?:board games?|tabletop|trpg|tcg|playing cards?)\b|ボードゲーム|ボドゲ|トレーディングカード|リアル[・\s-]*デスゲーム|体験型エンタメ/u;
@@ -174,6 +174,7 @@ export function classifyProject(project = {}) {
     auto_classification = 'approved';
   }
   const reasons = buildReasons(positiveMatches, negativeMatches);
+  if (describesGame) reasons.push('video game format or release platform identified');
   if (auto_classification === 'review') reasons.push('video game eligibility requires manual confirmation');
 
   return {

@@ -46,6 +46,13 @@ const campfireVisualNovel = classifyProject({
   title: '男性Vライバーノベルゲーム！「ニュー・ライフ」製作プロジェクト',
 });
 assert.equal(campfireVisualNovel.auto_classification, 'approved');
+for (const title of [
+  'Santa Soars: A New Festive NES Arcade Game',
+  'プレイヤーが主人公となるWebゲーム「鏡の占い師KAGAMI」',
+  '『義妹生活』ゲーム化＆追加ＤＬＣ制作プロジェクト',
+]) {
+  assert.equal(classifyProject({ title }).auto_classification, 'approved', title);
+}
 
 assert.equal(classifyProject({
   title: 'Launch trailer for our creator studio',
