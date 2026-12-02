@@ -1,7 +1,10 @@
+import { parseExpressionAt } from 'acorn';
+import { CAMPFIRE_CLOSED_LABEL, identifyProject } from '../../src/lib/crowdfunding-campaign.mjs';
+
 const KICKTRAQ_BASE_URL =
   'https://www.kicktraq.com/categories/games/video%20games/';
 const CAMPFIRE_BASE_URL =
-  'https://camp-fire.jp/projects/search?category=game&page=';
+  'https://camp-fire.jp/projects/search?category=game&project_status=open&page=';
 
 const FETCH_HEADERS = {
   Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -225,7 +228,7 @@ export function parseKicktraqCandidates(html, pageUrl = KICKTRAQ_BASE_URL) {
         backer_count: backersMatch
           ? Number.parseInt(backersMatch[1].replace(/,/g, ''), 10)
           : 0,
-        project_status: 'active',
+        project_status: timeLeftMatch ? 'active' : 'unknown',
         raw_text: cleanText([title, description, detailTextForClassifier].join(' ')),
         raw_payload: {
           source: 'kicktraq',
@@ -296,26 +299,31 @@ export async function fetchKickstarterCandidates({ pages = 3 } = {}) {
 export function parseCampfireCandidates(html, pageUrl) {
   assertNoCloudflareChallenge(html, pageUrl);
 
+  const sourceCards = readCampfireCards(html);
   const seen = new Set();
   const candidates = [];
-  const linkPattern = /<a\b[^>]+href=["']([^"']*\/projects\/\d+[^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  const linkPattern = /(<a\b[^>]+href=["']([^"']*\/projects\/\d+[^"']*)["'][^>]*>)([\s\S]*?)<\/a>/gi;
 
   for (const match of html.matchAll(linkPattern)) {
-    const sourceUrl = toAbsoluteUrl(match[1], pageUrl);
-    const title = stripTags(match[2]);
+    const sourceUrl = toAbsoluteUrl(decodeHtml(match[2]), pageUrl);
+    const { id } = identifyProject('campfire', sourceUrl);
+    const text = stripTags(match[3]);
 
-    if (!title || seen.has(sourceUrl)) {
+    if (!text || seen.has(id)) {
       continue;
     }
 
-    seen.add(sourceUrl);
-    const imageUrl = extractImageUrl(match[2], pageUrl);
-    const stats = parseCampfireListStats(title);
+    seen.add(id);
+    const imageUrl = extractImageUrl(match[3], pageUrl);
+    const stats = parseCampfireListStats(text);
+    const card = sourceCards.get(id);
+    const title = card?.name || extractAttribute(match[1], 'data-gtm-data-name') || stats.title;
+    const end = Date.parse(card?.ended_at);
 
     candidates.push({
       platform: 'campfire',
       source_url: sourceUrl,
-      title: stats.title,
+      title,
       description: '',
       image_url: imageUrl,
       currency: 'JPY',
@@ -323,17 +331,47 @@ export function parseCampfireCandidates(html, pageUrl) {
       goal_amount: stats.goal_amount,
       percent_funded: stats.percent_funded,
       backer_count: stats.backer_count,
-      project_status: 'active',
-      raw_text: stats.title,
+      end_at: Number.isFinite(end) ? new Date(end).toISOString() : undefined,
+      project_status: campfireStatus(card?.status, text),
+      raw_text: title,
       raw_payload: {
         source: 'campfire',
         page_url: pageUrl,
-        list_text: title,
+        list_text: text,
       },
     });
   }
 
   return candidates;
+}
+
+function readCampfireCards(html) {
+  const cards = new Map();
+  const marker = /\bprojectCards\s*:\s*(?=\[)/.exec(html);
+  if (!marker) return cards;
+  try {
+    const expression = parseExpressionAt(html, marker.index + marker[0].length, { ecmaVersion: 'latest' });
+    const array = expression.type === 'SequenceExpression' ? expression.expressions[0] : expression;
+    for (const item of array.elements ?? []) {
+      if (item?.type !== 'ObjectExpression') continue;
+      const fields = Object.fromEntries(item.properties
+        .filter((field) => field.type === 'Property' && field.value.type === 'Literal')
+        .map((field) => [field.key.name ?? field.key.value, field.value.value]));
+      if (fields.id != null) cards.set(String(fields.id), fields);
+    }
+  } catch (error) {
+    console.warn(`Unable to read CAMPFIRE card metadata: ${error.message}`);
+  }
+  return cards;
+}
+
+function campfireStatus(status, text) {
+  if (CAMPFIRE_CLOSED_LABEL.test(text)) return 'ended';
+  if (status === 'opened') return 'active';
+  if (/^(closed|finished|funded|failed|cancelled|canceled)$/.test(status ?? '')) return 'ended';
+  if (/COMING SOON|公開前|開始前/i.test(text)) return 'upcoming';
+  if (/残り\s*[\d,]+\s*(日|時間|分)/.test(text)) return 'active';
+  return 'unknown';
 }
 
 function parseCampfireListStats(text) {

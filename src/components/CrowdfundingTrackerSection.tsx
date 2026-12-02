@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ExternalLink, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useApprovedCrowdfundingProjects } from "@/hooks/useCrowdfundingTracker";
+import { visibleActiveCampaigns } from "@/lib/crowdfunding-campaign.mjs";
 
 const platformLabel = (platform: string) =>
   platform === "kickstarter" ? "Kickstarter" : "CAMPFIRE";
@@ -20,12 +21,18 @@ export function CrowdfundingTrackerSection() {
   const [query, setQuery] = useState("");
   const [platform, setPlatform] = useState("all");
   const [sort, setSort] = useState("last_seen");
+  const [now, setNow] = useState(Date.now);
   const projects = projectsData ?? [];
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const visibleProjects = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
 
-    return projects
+    return visibleActiveCampaigns(projects, now)
       .filter((project) => platform === "all" || project.platform === platform)
       .filter((project) => {
         if (!normalizedQuery) return true;
@@ -45,7 +52,7 @@ export function CrowdfundingTrackerSection() {
         if (sort === "backers") return b.backer_count - a.backer_count;
         return new Date(b.last_seen_at).getTime() - new Date(a.last_seen_at).getTime();
       });
-  }, [platform, projects, query, sort]);
+  }, [now, platform, projects, query, sort]);
 
   return (
     <Card className="mb-12">
@@ -91,7 +98,7 @@ export function CrowdfundingTrackerSection() {
           <div className="text-muted-foreground">正在讀取追蹤專案...</div>
         ) : null}
         {!isLoading && visibleProjects.length === 0 ? (
-          <div className="text-muted-foreground">目前沒有已公開的追蹤專案。</div>
+          <div className="text-muted-foreground">目前沒有符合條件的募資中專案。</div>
         ) : null}
 
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -126,7 +133,9 @@ export function CrowdfundingTrackerSection() {
               <CardContent className="space-y-3 p-4">
                 <div className="flex items-center justify-between gap-2">
                   <Badge variant="outline">{platformLabel(project.platform)}</Badge>
-                  <Badge variant="secondary">{project.project_status}</Badge>
+                  <Badge variant="secondary">
+                    {project.percent_funded >= 100 ? "募資中・已達標" : "募資中"}
+                  </Badge>
                 </div>
                 <h3 className="line-clamp-2 font-semibold">{project.title}</h3>
                 <p className="line-clamp-3 text-sm text-muted-foreground">

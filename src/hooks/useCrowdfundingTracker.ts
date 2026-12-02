@@ -19,6 +19,7 @@ export const useApprovedCrowdfundingProjects = () => {
         .select('*')
         .eq('effective_classification', 'approved')
         .eq('ignore_forever', false)
+        .eq('project_status', 'active')
         .is('raw_payload->duplicate_of', null)
         .order('last_seen_at', { ascending: false })
 

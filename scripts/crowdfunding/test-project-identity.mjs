@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { groupStoredProjects, identifyProject, syncCandidates } from './sync-supabase.mjs';
+import { campaignHasEnded, visibleActiveCampaigns } from '../../src/lib/crowdfunding-campaign.mjs';
 
 const firstUrl = 'https://camp-fire.jp/projects/123/view?list=game_popular';
 const secondUrl = 'https://camp-fire.jp/projects/123/view?list=game_fresh';
@@ -37,4 +38,26 @@ const result = await syncCandidates(supabase, [
 ], primary);
 assert.equal(result.created_count, 0);
 assert.equal(result.updated_count, 1);
+
+const now = Date.parse('2026-12-02T01:00:00Z');
+const active = {
+  id: 'active', platform: 'campfire', source_url: firstUrl,
+  project_status: 'active', end_at: '2026-12-03T00:00:00Z',
+  last_seen_at: '2026-12-02T00:00:00Z', percent_funded: 120,
+};
+assert.equal(campaignHasEnded({
+  platform: 'kickstarter', project_status: 'active',
+  raw_payload: { campaign_dates: 'July 15th -> August 14th (2026)' },
+}, now), true);
+assert.equal(campaignHasEnded({
+  ...active, end_at: null, last_seen_at: '2026-08-04T00:00:00Z',
+  raw_payload: { list_text: '120% 残り 18 時間' },
+}, now), true);
+assert.deepEqual(visibleActiveCampaigns([
+  { ...active, id: 'archive', raw_payload: { duplicate_of: 'active' } },
+  active,
+  { ...active, id: 'duplicate', source_url: secondUrl },
+  { ...active, id: 'past', source_url: 'https://camp-fire.jp/projects/456/view', end_at: '2026-12-01T00:00:00Z' },
+  { ...active, id: 'stale', source_url: 'https://camp-fire.jp/projects/789/view', end_at: null, last_seen_at: '2026-08-04T00:00:00Z' },
+], now).map((project) => project.id), ['active']);
 console.log('project identity checks passed');

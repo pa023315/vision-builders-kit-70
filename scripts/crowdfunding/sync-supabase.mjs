@@ -1,9 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
+import { campaignHasEnded, identifyProject } from '../../src/lib/crowdfunding-campaign.mjs';
 
 import {
   classifyProject,
   resolveEffectiveClassification,
 } from './classifier.mjs';
+
+export { identifyProject };
 
 function requireEnv(name) {
   const value = process.env[name];
@@ -80,19 +83,6 @@ function countByEffectiveClassification(rows) {
   );
 }
 
-export function identifyProject(platform, sourceUrl) {
-  const url = new URL(sourceUrl);
-  if (platform === 'campfire' && /^(www\.)?camp-fire\.jp$/.test(url.hostname)) {
-    const id = url.pathname.match(/^\/projects\/(\d+)(?:\/|$)/)?.[1];
-    if (id) return { id, url: `https://camp-fire.jp/projects/${id}/view` };
-  }
-  if (platform === 'kickstarter' && /^(www\.)?(kicktraq|kickstarter)\.com$/.test(url.hostname)) {
-    const id = url.pathname.match(/^\/projects\/([^/]+\/[^/]+)(?:\/|$)/)?.[1];
-    if (id) return { id, url: `https://www.kicktraq.com/projects/${id}/` };
-  }
-  return { id: sourceUrl, url: sourceUrl };
-}
-
 async function fetchExistingRows(supabase, platform) {
   const rows = [];
   const pageSize = 500;
@@ -100,10 +90,9 @@ async function fetchExistingRows(supabase, platform) {
     const { data, error } = await supabase
       .from('crowdfunding_tracked_projects')
       .select(
-        'id,source_url,title,description,image_url,currency,pledged_amount,goal_amount,percent_funded,backer_count,manual_classification,ignore_forever,admin_note,auto_classification,first_seen_at,raw_payload',
+        'id,platform,source_url,title,description,image_url,currency,pledged_amount,goal_amount,percent_funded,backer_count,manual_classification,ignore_forever,admin_note,auto_classification,first_seen_at,last_seen_at,end_at,project_status,raw_payload',
       )
       .eq('platform', platform)
-      .is('raw_payload->duplicate_of', null)
       .order('id')
       .range(offset, offset + pageSize - 1);
     if (error) throw error;
@@ -145,7 +134,23 @@ function buildUpsertRow(candidate, existingRow) {
     ignore_forever: existingRow?.ignore_forever,
   });
 
+  const updatedAt = new Date().toISOString();
+  const campaign = {
+    platform: candidate.platform,
+    end_at: candidate.end_at ?? existingRow?.end_at ?? null,
+    project_status: !candidate.end_at && existingRow?.project_status === 'ended'
+      ? 'ended'
+      : candidate.project_status ?? 'unknown',
+    last_seen_at: updatedAt,
+    raw_payload: {
+      ...(candidate.raw_payload ?? {}),
+      raw_text: candidate.raw_text ?? '',
+    },
+  };
+  if (campaignHasEnded(campaign)) campaign.project_status = 'ended';
+
   return {
+    ...campaign,
     platform: candidate.platform,
     source_id: candidate.source_id,
     source_url: candidate.source_url,
@@ -157,39 +162,52 @@ function buildUpsertRow(candidate, existingRow) {
     goal_amount: candidate.goal_amount ?? existingRow?.goal_amount ?? 0,
     percent_funded: candidate.percent_funded ?? existingRow?.percent_funded ?? 0,
     backer_count: candidate.backer_count ?? existingRow?.backer_count ?? 0,
-    project_status: candidate.project_status ?? 'unknown',
     auto_classification: classification.auto_classification,
     effective_classification,
     confidence: classification.confidence,
     classification_reasons: classification.classification_reasons,
-    raw_payload: {
-      ...(candidate.raw_payload ?? {}),
-      raw_text: candidate.raw_text ?? '',
-    },
-    last_seen_at: new Date().toISOString(),
-    last_fetched_at: new Date().toISOString(),
+    last_fetched_at: updatedAt,
   };
 }
 
 export async function reconcileProjects(supabase, platform) {
   const rows = await fetchExistingRows(supabase, platform);
-  const { primary, duplicates } = groupStoredProjects(platform, rows);
+  const { primary, duplicates } = groupStoredProjects(platform, rows.filter((row) => !row.raw_payload?.duplicate_of));
+  const publishedArchives = rows
+    .filter((row) => row.raw_payload?.duplicate_of && !row.manual_classification && row.auto_classification === 'approved')
+    .map((row) => ({ row, primaryId: row.raw_payload.duplicate_of }));
   let reclassified = 0;
+  let ended = 0;
+  const now = Date.now();
   for (const row of primary.values()) {
     const classification = classifyProject(row);
-    if (row.auto_classification === classification.auto_classification) continue;
+    const updates = {};
+    if (row.auto_classification !== classification.auto_classification) {
+      Object.assign(updates, classification);
+      reclassified += 1;
+    }
+    if (row.project_status !== 'ended' && campaignHasEnded(row, now)) {
+      updates.project_status = 'ended';
+      row.project_status = 'ended';
+      ended += 1;
+    }
+    if (Object.keys(updates).length === 0) continue;
     const { error } = await supabase.from('crowdfunding_tracked_projects')
-      .update(classification).eq('id', row.id);
+      .update(updates).eq('id', row.id);
     if (error) throw error;
-    reclassified += 1;
   }
-  for (const { row, primaryId } of duplicates) {
+  for (const { row, primaryId } of [...duplicates, ...publishedArchives]) {
+    const updates = { raw_payload: { ...row.raw_payload, duplicate_of: primaryId } };
+    if (!row.manual_classification && row.auto_classification === 'approved') {
+      updates.raw_payload.pre_archive_auto_classification = row.auto_classification;
+      updates.auto_classification = 'rejected';
+    }
     const { error } = await supabase.from('crowdfunding_tracked_projects')
-      .update({ raw_payload: { ...row.raw_payload, duplicate_of: primaryId } })
+      .update(updates)
       .eq('id', row.id);
     if (error) throw error;
   }
-  return { primary, reclassified, duplicatesArchived: duplicates.length };
+  return { primary, reclassified, ended, duplicatesArchived: duplicates.length, publishedArchivesHidden: publishedArchives.length };
 }
 
 export async function syncCandidates(supabase, candidates, existingRows) {

@@ -63,8 +63,8 @@ for (const { source, fetchCandidates } of sources) {
       metadata: { pages },
     });
 
-    const { primary, reclassified, duplicatesArchived } = await reconcileProjects(supabase, source);
-    console.log(JSON.stringify({ source, reclassified, duplicatesArchived }));
+    const { primary, ...reconciliation } = await reconcileProjects(supabase, source);
+    console.log(JSON.stringify({ source, ...reconciliation }));
     const candidates = await fetchCandidates();
     if (candidates.length === 0) throw new Error(`No candidates parsed for ${source}`);
     const syncResult = await syncCandidates(supabase, candidates, primary);

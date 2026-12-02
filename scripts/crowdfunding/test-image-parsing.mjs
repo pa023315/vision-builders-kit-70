@@ -24,6 +24,7 @@ const kicktraqHtml = `
 `;
 
 const campfireHtml = `
+  <script>start({projectCards:[{id:123456,status:"opened",ended_at:"2026-12-31T23:59:59+09:00",succeeded_at:"2026-12-01T09:00:00+09:00"},{id:123457,status:"closed",ended_at:"2026-11-20T23:59:59+09:00"}],total:2})</script>
   <article class="project-card">
     <a href="/projects/123456/view">
       <img
@@ -37,6 +38,8 @@ const campfireHtml = `
       <p>支援者 8 人</p>
     </a>
   </article>
+  <a href="/projects/123457/view"><h3>Closed video game</h3><p>120%</p></a>
+  <a href="/projects/123456/view?list=popular"><h3>Duplicate link</h3></a>
 `;
 
 const kicktraqCandidates = parseKicktraqCandidates(
@@ -55,7 +58,10 @@ const campfireCandidates = parseCampfireCandidates(
   'https://camp-fire.jp/projects/search?category=game&page=1',
 );
 
-assert.equal(campfireCandidates.length, 1);
+assert.equal(campfireCandidates.length, 2);
+assert.equal(campfireCandidates[0].end_at, '2026-12-31T14:59:59.000Z');
+assert.equal(campfireCandidates[0].project_status, 'active');
+assert.equal(campfireCandidates[1].project_status, 'ended');
 assert.equal(
   campfireCandidates[0].image_url,
   'https://static.camp-fire.jp/uploads/project/image/123456/high-cover.jpg',
