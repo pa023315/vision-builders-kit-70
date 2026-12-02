@@ -1,4 +1,5 @@
 const POSITIVE_SIGNALS = [
+  'video game',
   'steam',
   'nintendo switch',
   'playstation',
@@ -50,6 +51,11 @@ const POSITIVE_SIGNALS = [
   'ゲームプレイ',
 ];
 
+const GAME_FORMAT = /\b(?:video games?|pc games?|windows game|mac game|indie games?|visual novel|metroidvania|roguelike|jrpg)\b|ビデオゲーム|デジタルゲーム|pcゲーム|advゲーム|ノベルゲーム|シューティングゲーム|アクションゲーム|ローグライク|インディーゲーム/u;
+const GAME_RELEASE = /\b(?:coming to|launch(?:ing)? on|releas(?:e|ing) on|available on|for)\s+(?:steam|nintendo switch|playstation|ps5|xbox|itch\.io)\b|steam版|switch版|playstation版|xbox版/u;
+const NON_GAME_PURPOSE = /\b(?:course|tutorial|workshop|convention|festival|documentary|gaming pc|streaming setup|learn to (?:build|make|develop))\b|講座|ワークショップ|交流会|購入プロジェクト/u;
+const PHYSICAL_FORMAT = /\b(?:board games?|tabletop|trpg|tcg|playing cards?)\b|ボードゲーム|ボドゲ|トレーディングカード|リアル[・\s-]*デスゲーム|体験型エンタメ/u;
+
 const NEGATIVE_SIGNALS = [
   'board game',
   'tabletop',
@@ -86,28 +92,12 @@ const NEGATIVE_SIGNALS = [
   '体験型エンタメ',
 ];
 
-function collectText(value) {
-  if (value == null) {
-    return [];
-  }
-
-  if (typeof value === 'string' || typeof value === 'number') {
-    return [String(value)];
-  }
-
-  if (Array.isArray(value)) {
-    return value.flatMap(collectText);
-  }
-
-  if (typeof value === 'object') {
-    return Object.values(value).flatMap(collectText);
-  }
-
-  return [];
-}
-
 function findSignals(text, signals) {
-  return signals.filter((signal) => text.includes(signal.toLowerCase()));
+  return signals.filter((signal) => {
+    if (!/^[a-z]/.test(signal)) return text.includes(signal);
+    const escaped = signal.replaceAll('.', '\\.');
+    return new RegExp(`\\b${escaped}\\b`, 'u').test(text);
+  });
 }
 
 function calculateConfidence(classification, positiveMatches, negativeMatches) {
@@ -160,16 +150,31 @@ export function resolveEffectiveClassification(project = {}) {
 }
 
 export function classifyProject(project = {}) {
-  const text = collectText(project).join(' ').toLowerCase();
+  const title = (project.title ?? '').normalize('NFKC').toLowerCase();
+  const description = (project.description ?? '').normalize('NFKC').toLowerCase();
+  const text = `${title} ${description}`;
   const positiveMatches = findSignals(text, POSITIVE_SIGNALS);
-  const negativeMatches = findSignals(text, NEGATIVE_SIGNALS);
+  const descriptionFormat = description
+    .replace(/\bvisual novel\b/g, '')
+    .replace(/\b(?:digital|video|pc) card games?\b/g, '');
+  const negativeMatches = findSignals(
+    title.replace(/\bvisual novel\b/g, '')
+      .replace(/\b(?:digital|video|pc) card games?\b/g, ''),
+    NEGATIVE_SIGNALS,
+  );
+  const describesGame = GAME_FORMAT.test(text) || GAME_RELEASE.test(text) ||
+    /\b(?:a|an|our) (?:[a-z0-9-]+ ){0,5}(?:rpg|platformer|video game)\b/u.test(description);
+  const conflictingPurpose = NON_GAME_PURPOSE.test(text) ||
+    PHYSICAL_FORMAT.test(descriptionFormat);
 
   let auto_classification = 'review';
-  if (positiveMatches.length > 0 && negativeMatches.length === 0) {
-    auto_classification = 'approved';
-  } else if (negativeMatches.length > 0 && positiveMatches.length === 0) {
+  if (PHYSICAL_FORMAT.test(title) || (negativeMatches.length > 0 && !describesGame && positiveMatches.length === 0)) {
     auto_classification = 'rejected';
+  } else if (describesGame && !conflictingPurpose && negativeMatches.length === 0) {
+    auto_classification = 'approved';
   }
+  const reasons = buildReasons(positiveMatches, negativeMatches);
+  if (auto_classification === 'review') reasons.push('video game eligibility requires manual confirmation');
 
   return {
     auto_classification,
@@ -178,6 +183,6 @@ export function classifyProject(project = {}) {
       positiveMatches,
       negativeMatches,
     ),
-    classification_reasons: buildReasons(positiveMatches, negativeMatches),
+    classification_reasons: reasons,
   };
 }

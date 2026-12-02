@@ -6,6 +6,7 @@ import {
   createFetchRun,
   createServiceClient,
   finishFetchRun,
+  reconcileProjects,
   syncCandidates,
 } from './sync-supabase.mjs';
 
@@ -62,23 +63,30 @@ for (const { source, fetchCandidates } of sources) {
       metadata: { pages },
     });
 
+    const { primary, reclassified, duplicatesArchived } = await reconcileProjects(supabase, source);
+    console.log(JSON.stringify({ source, reclassified, duplicatesArchived }));
     const candidates = await fetchCandidates();
-    const syncResult = await syncCandidates(supabase, candidates);
+    if (candidates.length === 0) throw new Error(`No candidates parsed for ${source}`);
+    const syncResult = await syncCandidates(supabase, candidates, primary);
     const finishedRun = await finishFetchRun(supabase, run.id, {
       status: 'success',
       ...syncResult,
     });
 
     successCount += 1;
-    results.push({ source, status: 'success', run_id: finishedRun.id });
+    results.push({ source, status: 'success', run_id: finishedRun.id, ...syncResult });
   } catch (error) {
     const errorMessage = formatError(error);
 
     if (run?.id) {
-      await finishFetchRun(supabase, run.id, {
-        status: 'failed',
-        error_message: errorMessage,
-      });
+      try {
+        await finishFetchRun(supabase, run.id, {
+          status: 'failed',
+          error_message: errorMessage,
+        });
+      } catch (logError) {
+        console.error(`Unable to record ${source} failure: ${formatError(logError)}`);
+      }
     }
 
     results.push({ source, status: 'failed', error: errorMessage });
@@ -88,7 +96,7 @@ for (const { source, fetchCandidates } of sources) {
 console.log(
   JSON.stringify(
     {
-      status: successCount > 0 ? 'ok' : 'failed',
+      status: successCount === sources.length ? 'ok' : successCount > 0 ? 'partial' : 'failed',
       pages,
       results,
     },
@@ -97,6 +105,6 @@ console.log(
   ),
 );
 
-if (successCount === 0) {
-  process.exit(1);
+if (successCount !== sources.length) {
+  process.exitCode = 1;
 }

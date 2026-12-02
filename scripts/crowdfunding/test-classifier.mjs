@@ -47,6 +47,22 @@ const campfireVisualNovel = classifyProject({
 });
 assert.equal(campfireVisualNovel.auto_classification, 'approved');
 
+assert.equal(classifyProject({
+  title: 'Launch trailer for our creator studio',
+  description: 'Watch our demo and join the beta.',
+  raw_payload: { page_url: 'https://example.com/steam' },
+}).auto_classification, 'review');
+
+assert.equal(classifyProject({
+  title: 'Space Pilot - a video game',
+  description: 'Coming to Steam. Artbook and plush included as bonus rewards.',
+}).auto_classification, 'approved');
+
+assert.equal(classifyProject({
+  title: 'Learn to build video games',
+  description: 'A game development course with a playable demo.',
+}).auto_classification, 'review');
+
 const ignoredProject = resolveEffectiveClassification({
   ignore_forever: true,
   manual_classification: 'approved',

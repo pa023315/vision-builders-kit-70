@@ -21,7 +21,7 @@ function assertNoCloudflareChallenge(html, url) {
 async function fetchHtml(url) {
   let response;
   try {
-    response = await fetch(url, { headers: FETCH_HEADERS });
+    response = await fetch(url, { headers: FETCH_HEADERS, signal: AbortSignal.timeout(20000) });
   } catch (error) {
     const cause = error?.cause;
     const detail = cause?.code ?? cause?.message ?? error.message;

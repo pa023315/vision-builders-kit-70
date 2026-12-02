@@ -80,35 +80,61 @@ function countByEffectiveClassification(rows) {
   );
 }
 
-async function fetchExistingRows(supabase, candidates) {
-  const rows = new Map();
-  const byPlatform = candidates.reduce((groups, candidate) => {
-    const list = groups.get(candidate.platform) ?? [];
-    list.push(candidate.source_url);
-    groups.set(candidate.platform, list);
-    return groups;
-  }, new Map());
+export function identifyProject(platform, sourceUrl) {
+  const url = new URL(sourceUrl);
+  if (platform === 'campfire' && /^(www\.)?camp-fire\.jp$/.test(url.hostname)) {
+    const id = url.pathname.match(/^\/projects\/(\d+)(?:\/|$)/)?.[1];
+    if (id) return { id, url: `https://camp-fire.jp/projects/${id}/view` };
+  }
+  if (platform === 'kickstarter' && /^(www\.)?(kicktraq|kickstarter)\.com$/.test(url.hostname)) {
+    const id = url.pathname.match(/^\/projects\/([^/]+\/[^/]+)(?:\/|$)/)?.[1];
+    if (id) return { id, url: `https://www.kicktraq.com/projects/${id}/` };
+  }
+  return { id: sourceUrl, url: sourceUrl };
+}
 
-  for (const [platform, sourceUrls] of byPlatform.entries()) {
-    const uniqueSourceUrls = [...new Set(sourceUrls)];
+async function fetchExistingRows(supabase, platform) {
+  const rows = [];
+  const pageSize = 500;
+  for (let offset = 0; ; offset += pageSize) {
     const { data, error } = await supabase
       .from('crowdfunding_tracked_projects')
       .select(
-        'id,platform,source_url,manual_classification,ignore_forever,admin_note,auto_classification',
+        'id,source_url,title,description,image_url,manual_classification,ignore_forever,admin_note,auto_classification,first_seen_at,raw_payload',
       )
       .eq('platform', platform)
-      .in('source_url', uniqueSourceUrls);
-
-    if (error) {
-      throw error;
-    }
-
-    for (const row of data ?? []) {
-      rows.set(`${row.platform}\n${row.source_url}`, row);
-    }
+      .is('raw_payload->duplicate_of', null)
+      .order('id')
+      .range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    rows.push(...data);
+    if (data.length < pageSize) return rows;
   }
+}
 
-  return rows;
+function reviewPriority(row) {
+  if (row.ignore_forever) return 4;
+  if (row.manual_classification === 'rejected') return 3;
+  if (row.manual_classification === 'review') return 2;
+  if (row.manual_classification === 'approved') return 1;
+  return 0;
+}
+
+export function groupStoredProjects(platform, rows) {
+  const ordered = [...rows].sort((a, b) =>
+    reviewPriority(b) - reviewPriority(a) ||
+    Number(Boolean(b.admin_note)) - Number(Boolean(a.admin_note)) ||
+    a.first_seen_at.localeCompare(b.first_seen_at) ||
+    a.id.localeCompare(b.id),
+  );
+  const primary = new Map();
+  const duplicates = [];
+  for (const row of ordered) {
+    const { id } = identifyProject(platform, row.source_url);
+    if (primary.has(id)) duplicates.push({ row, primaryId: primary.get(id).id });
+    else primary.set(id, row);
+  }
+  return { primary, duplicates };
 }
 
 function buildUpsertRow(candidate, existingRow) {
@@ -121,10 +147,11 @@ function buildUpsertRow(candidate, existingRow) {
 
   return {
     platform: candidate.platform,
+    source_id: candidate.source_id,
     source_url: candidate.source_url,
     title: candidate.title,
     description: candidate.description ?? '',
-    image_url: candidate.image_url ?? null,
+    image_url: candidate.image_url ?? existingRow?.image_url ?? null,
     currency: candidate.currency ?? null,
     pledged_amount: candidate.pledged_amount ?? 0,
     goal_amount: candidate.goal_amount ?? 0,
@@ -144,25 +171,43 @@ function buildUpsertRow(candidate, existingRow) {
   };
 }
 
-export async function syncCandidates(supabase, candidates) {
-  if (candidates.length === 0) {
-    return {
-      candidates_found: 0,
-      created_count: 0,
-      updated_count: 0,
-      approved_count: 0,
-      review_count: 0,
-      rejected_count: 0,
-    };
+export async function reconcileProjects(supabase, platform) {
+  const rows = await fetchExistingRows(supabase, platform);
+  const { primary, duplicates } = groupStoredProjects(platform, rows);
+  let reclassified = 0;
+  for (const row of primary.values()) {
+    const classification = classifyProject(row);
+    if (row.auto_classification === classification.auto_classification) continue;
+    const { error } = await supabase.from('crowdfunding_tracked_projects')
+      .update(classification).eq('id', row.id);
+    if (error) throw error;
+    reclassified += 1;
   }
+  for (const { row, primaryId } of duplicates) {
+    const { error } = await supabase.from('crowdfunding_tracked_projects')
+      .update({ raw_payload: { ...row.raw_payload, duplicate_of: primaryId } })
+      .eq('id', row.id);
+    if (error) throw error;
+  }
+  return { primary, reclassified, duplicatesArchived: duplicates.length };
+}
 
-  const existingRows = await fetchExistingRows(supabase, candidates);
-  const upsertRows = candidates.map((candidate) =>
-    buildUpsertRow(
-      candidate,
-      existingRows.get(`${candidate.platform}\n${candidate.source_url}`),
-    ),
-  );
+export async function syncCandidates(supabase, candidates, existingRows) {
+  const unique = new Map();
+  for (const candidate of candidates) {
+    const identity = identifyProject(candidate.platform, candidate.source_url);
+    if (!unique.has(identity.id)) unique.set(identity.id, { candidate, identity });
+  }
+  let createdCount = 0;
+  const upsertRows = [...unique.values()].map(({ candidate, identity }) => {
+    const existing = existingRows.get(identity.id);
+    if (!existing) createdCount += 1;
+    return buildUpsertRow({
+      ...candidate,
+      source_id: identity.id,
+      source_url: existing?.source_url ?? identity.url,
+    }, existing);
+  });
 
   const { error } = await supabase
     .from('crowdfunding_tracked_projects')
@@ -175,13 +220,9 @@ export async function syncCandidates(supabase, candidates) {
   const counts = countByEffectiveClassification(upsertRows);
 
   return {
-    candidates_found: candidates.length,
-    created_count: upsertRows.filter(
-      (row) => !existingRows.has(`${row.platform}\n${row.source_url}`),
-    ).length,
-    updated_count: upsertRows.filter((row) =>
-      existingRows.has(`${row.platform}\n${row.source_url}`),
-    ).length,
+    candidates_found: upsertRows.length,
+    created_count: createdCount,
+    updated_count: upsertRows.length - createdCount,
     ...counts,
   };
 }

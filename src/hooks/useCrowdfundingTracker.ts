@@ -19,6 +19,7 @@ export const useApprovedCrowdfundingProjects = () => {
         .select('*')
         .eq('effective_classification', 'approved')
         .eq('ignore_forever', false)
+        .is('raw_payload->duplicate_of', null)
         .order('last_seen_at', { ascending: false })
 
       if (error) throw error
@@ -34,6 +35,7 @@ export const useAdminCrowdfundingProjects = () => {
       const { data, error } = await supabase
         .from('crowdfunding_tracked_projects')
         .select('*')
+        .is('raw_payload->duplicate_of', null)
         .order('last_seen_at', { ascending: false })
 
       if (error) throw error
