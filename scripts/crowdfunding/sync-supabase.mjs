@@ -100,7 +100,7 @@ async function fetchExistingRows(supabase, platform) {
     const { data, error } = await supabase
       .from('crowdfunding_tracked_projects')
       .select(
-        'id,source_url,title,description,image_url,manual_classification,ignore_forever,admin_note,auto_classification,first_seen_at,raw_payload',
+        'id,source_url,title,description,image_url,currency,pledged_amount,goal_amount,percent_funded,backer_count,manual_classification,ignore_forever,admin_note,auto_classification,first_seen_at,raw_payload',
       )
       .eq('platform', platform)
       .is('raw_payload->duplicate_of', null)
@@ -152,11 +152,11 @@ function buildUpsertRow(candidate, existingRow) {
     title: candidate.title,
     description: candidate.description ?? '',
     image_url: candidate.image_url ?? existingRow?.image_url ?? null,
-    currency: candidate.currency ?? null,
-    pledged_amount: candidate.pledged_amount ?? 0,
-    goal_amount: candidate.goal_amount ?? 0,
-    percent_funded: candidate.percent_funded ?? 0,
-    backer_count: candidate.backer_count ?? 0,
+    currency: candidate.currency ?? existingRow?.currency ?? null,
+    pledged_amount: candidate.pledged_amount ?? existingRow?.pledged_amount ?? 0,
+    goal_amount: candidate.goal_amount ?? existingRow?.goal_amount ?? 0,
+    percent_funded: candidate.percent_funded ?? existingRow?.percent_funded ?? 0,
+    backer_count: candidate.backer_count ?? existingRow?.backer_count ?? 0,
     project_status: candidate.project_status ?? 'unknown',
     auto_classification: classification.auto_classification,
     effective_classification,

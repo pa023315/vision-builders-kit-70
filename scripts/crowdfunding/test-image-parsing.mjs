@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   parseCampfireCandidates,
   parseKicktraqCandidates,
+  parseKicktraqFeed,
 } from './fetch-sources.mjs';
 
 const kicktraqHtml = `
@@ -64,4 +65,21 @@ assert.equal(
   'ゾンビ×超能力 サバイバルADVゲーム『LAST JOB』を届けたい！',
 );
 
-console.log('image parsing checks passed');
+const [feedProject] = parseKicktraqFeed(`
+  <rss><channel><item>
+    <title><![CDATA[Festive NES Arcade Game]]></title>
+    <link>http://www.kicktraq.com/projects/studio/nes-game/</link>
+    <description><![CDATA[<img src="https://i.kickstarter.com/cover.jpg"><br />
+      A new NES game. &#91;currently &pound;436 (67%) of &pound;650 goal&#93;
+    ]]></description>
+  </item></channel></rss>
+`);
+assert.equal(feedProject.source_url, 'https://www.kicktraq.com/projects/studio/nes-game/');
+assert.equal(feedProject.image_url, 'https://i.kickstarter.com/cover.jpg');
+assert.equal(feedProject.pledged_amount, 436);
+assert.equal(feedProject.goal_amount, 650);
+assert.equal(feedProject.percent_funded, 67);
+assert.equal(feedProject.currency, '\u00a3');
+assert.equal(feedProject.backer_count, undefined);
+
+console.log('image and source parsing checks passed');

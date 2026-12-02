@@ -61,6 +61,9 @@ function decodeHtml(text = '') {
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
     .replace(/&apos;/g, "'")
+    .replace(/&pound;/g, '\u00a3')
+    .replace(/&euro;/g, '\u20ac')
+    .replace(/&yen;/g, '\u00a5')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
@@ -237,15 +240,56 @@ export function parseKicktraqCandidates(html, pageUrl = KICKTRAQ_BASE_URL) {
     .filter(Boolean);
 }
 
+export function parseKicktraqFeed(xml) {
+  const candidates = [];
+  for (const [, item] of xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)) {
+    const title = item.match(/<title>([\s\S]*?)<\/title>/i)?.[1]
+      .replace(/^<!\[CDATA\[|\]\]>$/g, '');
+    const link = item.match(/<link>\s*(https?:\/\/(?:www\.)?kicktraq\.com\/projects\/[^<\s]+)\s*<\/link>/i)?.[1];
+    if (!title || !link) continue;
+    const sourceUrl = new URL(decodeHtml(link));
+    sourceUrl.protocol = 'https:';
+    const body = item.match(/<description>([\s\S]*?)<\/description>/i)?.[1]
+      .replace(/^<!\[CDATA\[|\]\]>$/g, '') ?? '';
+    const description = stripTags(body);
+    const funding = description.match(
+      /\[currently\s+([^\d\]]*\s*[\d,.]+)\s*\(([\d,.]+)%\)\s+of\s+([^\d\]]*\s*[\d,.]+)\s+goal\]/i,
+    );
+    candidates.push({
+      platform: 'kickstarter',
+      source_url: sourceUrl.href,
+      title: cleanText(title),
+      description: funding ? description.replace(funding[0], '').trim() : description,
+      image_url: extractImageUrl(body, sourceUrl.href),
+      ...(funding ? parseFundingLine(`Funding: ${funding[1]} of ${funding[3]} (${funding[2]}% funded)`) : {}),
+      project_status: funding ? 'active' : 'unknown',
+      raw_payload: { source: 'kicktraq', format: 'rss' },
+    });
+  }
+  return candidates;
+}
+
 export async function fetchKickstarterCandidates({ pages = 3 } = {}) {
   const allCandidates = [];
 
   for (let page = 1; page <= pages; page += 1) {
     const pageUrl = buildKicktraqUrl(page);
-    const html = await fetchHtml(pageUrl);
-    allCandidates.push(...parseKicktraqCandidates(html, pageUrl));
+    let pageCandidates;
+    try {
+      pageCandidates = parseKicktraqCandidates(await fetchHtml(pageUrl), pageUrl);
+    } catch (error) {
+      console.warn(error.message);
+      break;
+    }
+    if (pageCandidates.length === 0) break;
+    allCandidates.push(...pageCandidates);
   }
 
+  if (allCandidates.length === 0) {
+    const feedUrl = new URL('latest.rss', KICKTRAQ_BASE_URL);
+    console.log('Using the Kicktraq video games RSS feed');
+    return parseKicktraqFeed(await fetchHtml(feedUrl));
+  }
   return allCandidates;
 }
 
