@@ -6,6 +6,8 @@ import { BrowserRouter, Routes, Route, useLocation, useNavigate } from "react-ro
 import { AuthProvider } from "@/contexts/AuthContext";
 import { HelmetProvider } from "react-helmet-async";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { PageSeo } from "@/components/PageSeo";
+import { getPageAlias } from "@/lib/page-seo";
 import { useEffect } from "react";
 import Index from "./pages/Index";
 import TaiwanData from "./pages/TaiwanData";
@@ -40,8 +42,11 @@ function QueryRedirector() {
     const to = params.get('path');
     if (to && to.startsWith('/')) {
       navigate(to, { replace: true });
+    } else {
+      const alias = getPageAlias(location.pathname);
+      if (alias) navigate(alias + location.search + location.hash, { replace: true });
     }
-  }, [location.search, navigate]);
+  }, [location.pathname, location.search, location.hash, navigate]);
 
   return null;
 }
@@ -54,6 +59,7 @@ const App = () => (
           <Toaster />
           <Sonner />
           <BrowserRouter>
+            <PageSeo />
             <QueryRedirector />
           <Routes>
             <Route path="/" element={<Index />} />

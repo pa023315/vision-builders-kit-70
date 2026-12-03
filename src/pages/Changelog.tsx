@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2 } from "lucide-react";
 
@@ -31,10 +30,6 @@ const Changelog = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <Helmet>
-        <title>更新紀錄 | 桌遊群募研究社</title>
-        <meta name="description" content="桌遊群募研究社網站更新紀錄" />
-      </Helmet>
       <Header />
       <main className="container mx-auto px-4 py-8">
         <h1 className="text-3xl font-bold text-foreground mb-8">更新紀錄</h1>

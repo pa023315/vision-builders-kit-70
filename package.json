@@ -9,6 +9,7 @@
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "preview": "vite preview",
+    "seo:test": "vite build && node --test scripts/test-seo.mjs",
     "tracker:test": "node scripts/crowdfunding/test-classifier.mjs && node scripts/crowdfunding/test-image-parsing.mjs && node scripts/crowdfunding/test-project-identity.mjs",
     "tracker:run": "node scripts/crowdfunding/run-daily.mjs"
   },
