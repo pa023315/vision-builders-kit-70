@@ -35,6 +35,59 @@ test('tracker HTML describes the correct platforms and links to related pages', 
   assert.match(html, /<a href="\/global-data">/);
 });
 
+const schemaGraph = (path) => {
+  const html = read(pageFile(path));
+  const scripts = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)];
+  assert.equal(scripts.length, 1, `${path} needs one structured data graph`);
+  const schema = JSON.parse(scripts[0][1]);
+  assert.equal(schema['@context'], 'https://schema.org');
+  return schema['@graph'];
+};
+
+test('public pages share brand identity and accurate page types', () => {
+  for (const path of publicPaths) {
+    const graph = schemaGraph(path);
+    const organization = graph.find((node) => node['@type'] === 'Organization');
+    assert.equal(organization['@id'], origin + '/#organization');
+    assert.equal(organization.email, 'service@pa023315.com');
+    assert.equal(graph.find((node) => node['@type'] === 'WebSite').url, origin + '/');
+    if (path !== '/') {
+      const breadcrumb = graph.find((node) => node['@type'] === 'BreadcrumbList');
+      assert.deepEqual(breadcrumb.itemListElement.map((node) => node.item), [origin + '/', origin + path]);
+    }
+    // Listing pages must not impersonate individual articles or invented FAQs.
+    assert.ok(!graph.some((node) => ['NewsArticle', 'FAQPage', 'HowTo'].includes(node['@type'])));
+  }
+  assert.ok(schemaGraph('/news').some((node) => node['@type'] === 'CollectionPage'));
+  assert.ok(schemaGraph('/about').some((node) => node['@type'] === 'AboutPage'));
+});
+
+test('data pages include dataset descriptions and readable methodology without JavaScript', () => {
+  for (const path of ['/taiwan-data', '/global-data']) {
+    const graph = schemaGraph(path);
+    const dataset = graph.find((node) => node['@type'] === 'Dataset');
+    assert.equal(dataset.url, origin + path);
+    assert.ok(dataset.variableMeasured.length > 0);
+    assert.equal(dataset.license, undefined, 'Do not invent reuse rights');
+    assert.match(read(pageFile(path)), /<h2>資料範圍與統計口徑<\/h2>/);
+    const webpage = graph.find((node) => node['@id'] === origin + path + '#webpage');
+    assert.equal(webpage.mainEntity['@id'], dataset['@id']);
+  }
+  assert.match(read(pageFile('/taiwan-data')), /年度專案數包含成功與失敗專案/);
+  assert.match(read(pageFile('/taiwan-data')), /贊助人數僅計入成功專案/);
+  assert.match(read(pageFile('/global-data')), /未進行匯率換算/);
+});
+
+test('AI reading guide links to public canonical pages and does not grant training rights', () => {
+  const guide = read('llms.txt');
+  assert.match(guide, /^# GameCF /);
+  const links = [...guide.matchAll(/\]\((https:\/\/gamecf\.tw[^)]*)\)/g)].map((match) => match[1]);
+  for (const path of publicPaths) assert.ok(links.includes(origin + path), `${path} missing in guide`);
+  assert.doesNotMatch(guide, /\/admin|優先引用|保證/);
+  assert.equal(read('robots.txt').match(/User-agent:/g).length, 1);
+  assert.match(read('robots.txt'), /User-agent: \*\nAllow: \//);
+});
+
 test('clean URLs serve route metadata and the sitemap directly over HTTP', async () => {
   const server = await preview({ preview: { host: '127.0.0.1', port: 0 } });
   try {

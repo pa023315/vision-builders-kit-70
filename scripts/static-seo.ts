@@ -1,5 +1,5 @@
 import type { Plugin } from "vite";
-import { getPageSeo, pagePaths, publicPaths, siteOrigin } from "../src/lib/page-seo";
+import { getPageSeo, getDataMethodology, pagePaths, publicPaths, siteOrigin } from "../src/lib/page-seo";
 
 function escapeHtml(value: string) {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
@@ -23,8 +23,10 @@ function withPageSeo(html: string, path: string) {
     : path === "/crowdfunding-tracker"
       ? '<p><a href="/global-data">國際電子遊戲募資數據</a></p>'
       : "";
+  const methodology = getDataMethodology(path);
+  const details = methodology ? `<section><h2>資料範圍與統計口徑</h2><p>${escapeHtml(methodology)}</p><p>引用來源：GameCF 數位遊戲群眾募資資訊站，${escapeHtml(siteOrigin + path)}；請另註明查閱日期。</p></section>` : "";
   const intro = heading && description
-    ? `<main class="container py-8"><h1 class="mb-4 text-4xl font-bold">${escapeHtml(heading)}</h1><p>${escapeHtml(description)}</p>${related}</main>`
+    ? `<main class="container py-8"><h1 class="mb-4 text-4xl font-bold">${escapeHtml(heading)}</h1><p>${escapeHtml(description)}</p>${details}${related}</main>`
     : "";
   return html.replace("<!--page-seo-->", () => head).replace("<!--page-intro-->", () => intro);
 }

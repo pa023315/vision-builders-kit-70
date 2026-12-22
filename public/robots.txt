@@ -2,3 +2,5 @@ User-agent: *
 Allow: /
 
 Sitemap: https://gamecf.tw/sitemap.xml
+
+# 閱讀指南（非爬蟲授權指令）：https://gamecf.tw/llms.txt

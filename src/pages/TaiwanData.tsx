@@ -7,8 +7,9 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TrendingUp, Users, DollarSign, Target, Award, BarChart } from "lucide-react";
 import { useAllTaiwanProjects } from "@/hooks/useProjects";
 import Highcharts from 'highcharts';
-import HighchartsReact from 'highcharts-react-official';
+import { HighchartsReact } from 'highcharts-react-official';
 import { useMemo, useState } from 'react';
+import { taiwanDataMethodology } from '@/lib/page-seo';
 
 const TaiwanData = () => {
   const { data: allProjectsData, isLoading } = useAllTaiwanProjects();
@@ -625,6 +626,15 @@ const TaiwanData = () => {
             深入了解台灣數位遊戲群眾集資市場的表現與趨勢
           </p>
         </div>
+
+        <section aria-labelledby="taiwan-data-summary" className="mb-6 rounded-lg border border-border bg-card p-5">
+          <h2 id="taiwan-data-summary" className="mb-2 text-lg font-semibold">資料摘要與統計口徑</h2>
+          {allProjectsData && <p className="mb-2 text-sm">
+            本站收錄 {correctStats.totalProjects.toLocaleString()} 件已結束的台灣專案，其中 {successfulProjects.length.toLocaleString()} 件成功，成功率 {correctStats.successRate}%。成功專案累計贊助金額為 NT$ {correctStats.totalAmount.toLocaleString()}，贊助人次合計 {correctStats.totalBackers.toLocaleString()}。
+          </p>}
+          <p className="text-sm text-muted-foreground">{taiwanDataMethodology}</p>
+          <p className="mt-2 text-sm text-muted-foreground">引用來源：GameCF 數位遊戲群眾募資資訊站，https://gamecf.tw/taiwan-data；請另註明查閱日期。</p>
+        </section>
 
         {/* 核心統計數據 */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">

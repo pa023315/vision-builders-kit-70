@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { TrendingUp, Users, DollarSign, Globe, Award, BarChart } from "lucide-react";
 import { useKickstarterProjects, useCampfireProjects } from "@/hooks/useProjects";
 import { useState } from "react";
+import { globalDataMethodology } from "@/lib/page-seo";
 import { BarChart as RechartsBarChart, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Bar } from "recharts";
 
 const GlobalData = () => {
@@ -94,6 +95,12 @@ const GlobalData = () => {
             </Button>
           </div>
         </div>
+
+        <section aria-labelledby="global-data-summary" className="mb-6 rounded-lg border border-border bg-card p-5">
+          <h2 id="global-data-summary" className="mb-2 text-lg font-semibold">資料摘要與統計口徑</h2>
+          <p className="text-sm text-muted-foreground">{globalDataMethodology}</p>
+          <p className="mt-2 text-sm text-muted-foreground">引用來源：GameCF 數位遊戲群眾募資資訊站，https://gamecf.tw/global-data；請另註明查閱日期。</p>
+        </section>
 
         {/* Kickstarter Content */}
         {activeTab === "kickstarter" && (
