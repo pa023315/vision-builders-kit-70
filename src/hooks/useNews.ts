@@ -34,6 +34,7 @@ export const useCreateNews = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['news'] })
+      queryClient.invalidateQueries({ queryKey: ['content-page', 'news'] })
       toast({
         title: "新聞已發布",
         description: "新文章已成功添加",
@@ -67,6 +68,7 @@ export const useUpdateNews = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['news'] })
+      queryClient.invalidateQueries({ queryKey: ['content-page', 'news'] })
       toast({
         title: "新聞已更新",
         description: "文章已成功更新",
@@ -97,6 +99,7 @@ export const useDeleteNews = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['news'] })
+      queryClient.invalidateQueries({ queryKey: ['content-page', 'news'] })
       toast({
         title: "新聞已刪除",
         description: "文章已從系統中移除",

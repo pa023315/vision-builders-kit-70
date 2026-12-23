@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Search, Filter } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useNews } from "@/hooks/useNews";
 
 const News = () => {
@@ -77,12 +78,8 @@ const News = () => {
             <Card 
               key={news.id} 
               className="group overflow-hidden border-0 bg-card/50 hover:bg-card hover:shadow-xl transition-all duration-300 cursor-pointer backdrop-blur-sm"
-              onClick={() => {
-                if (news.url) {
-                  window.open(news.url, '_blank');
-                }
-              }}
             >
+              <Link to={`/news/${news.id}`} className="block" aria-label={news.title}>
               <div className="relative">
                 {/* 主圖片 */}
                 <div className="aspect-[4/3] overflow-hidden">
@@ -126,6 +123,7 @@ const News = () => {
                   </div>
                 </CardContent>
               </div>
+              </Link>
             </Card>
           ))}
         </div>

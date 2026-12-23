@@ -29,18 +29,12 @@ const NewsSection = () => {
         {/* News Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-8">
           {newsItems.map((item, index) => {
-            const handleClick = () => {
-              if (item.url) {
-                window.open(item.url, '_blank', 'noopener,noreferrer');
-              }
-            };
-
             return (
               <Card 
                 key={item.id} 
                 className="group overflow-hidden border-0 bg-card/50 hover:bg-card hover:shadow-xl transition-all duration-300 cursor-pointer backdrop-blur-sm"
-                onClick={handleClick}
               >
+                <Link to={`/news/${item.id}`} className="block" aria-label={item.title}>
                 <div className="relative">
                   {/* Main Image */}
                   <div className="aspect-[4/3] overflow-hidden">
@@ -68,6 +62,7 @@ const NewsSection = () => {
                     
                   </CardContent>
                 </div>
+                </Link>
               </Card>
             );
           })}

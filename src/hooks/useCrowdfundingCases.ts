@@ -39,6 +39,7 @@ export const useCreateCrowdfundingCase = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crowdfunding-cases'] })
+      queryClient.invalidateQueries({ queryKey: ['content-page', 'cases'] })
       toast({
         title: "集資案例已新增",
         description: "新的集資專案案例已成功添加",
@@ -73,6 +74,7 @@ export const useUpdateCrowdfundingCase = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crowdfunding-cases'] })
+      queryClient.invalidateQueries({ queryKey: ['content-page', 'cases'] })
       toast({
         title: "集資案例已更新",
         description: "集資專案案例已成功更新",
@@ -103,6 +105,7 @@ export const useDeleteCrowdfundingCase = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crowdfunding-cases'] })
+      queryClient.invalidateQueries({ queryKey: ['content-page', 'cases'] })
       toast({
         title: "集資案例已刪除",
         description: "集資專案案例已從系統中移除",
@@ -135,6 +138,7 @@ export const useUpdateCrowdfundingCaseOrder = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crowdfunding-cases'] })
+      queryClient.invalidateQueries({ queryKey: ['content-page', 'cases'] })
       toast({
         title: "排序已更新",
         description: "集資案例順序已成功調整",

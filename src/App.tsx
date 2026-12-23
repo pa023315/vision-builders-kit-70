@@ -14,6 +14,7 @@ import TaiwanData from "./pages/TaiwanData";
 import GlobalData from "./pages/GlobalData";
 import CrowdfundingTracker from "./pages/CrowdfundingTracker";
 import News from "./pages/News";
+import ContentDetail from "./pages/ContentDetail";
 import Cases from "./pages/Cases";
 import Resources from "./pages/Resources";
 import About from "./pages/About";
@@ -67,7 +68,9 @@ const App = () => (
             <Route path="/global-data" element={<GlobalData />} />
             <Route path="/crowdfunding-tracker" element={<CrowdfundingTracker />} />
             <Route path="/news" element={<News />} />
+            <Route path="/news/:id" element={<ContentDetail kind="news" />} />
             <Route path="/cases" element={<Cases />} />
+            <Route path="/cases/:id" element={<ContentDetail kind="cases" />} />
             <Route path="/resources" element={<Resources />} />
             <Route path="/about" element={<About />} />
             <Route path="/changelog" element={<Changelog />} />

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { preview } from 'vite';
+import { sitemapXml, publicPagePaths } from '../supabase/functions/sitemap/xml.mjs';
 
 const dist = new URL('../dist/', import.meta.url);
 const read = (file) => readFileSync(new URL(file, dist), 'utf8');
@@ -9,6 +10,7 @@ const origin = 'https://gamecf.tw';
 const publicPaths = ['/', '/taiwan-data', '/global-data', '/crowdfunding-tracker',
   '/news', '/cases', '/resources', '/about', '/changelog'];
 const pageFile = (path) => path === '/' ? 'index.html' : path.slice(1) + '/index.html';
+const contentManifest = JSON.parse(read('content-manifest.json'));
 
 test('public pages have unique metadata in the initial HTML', () => {
   const titles = new Set();
@@ -108,10 +110,43 @@ test('clean URLs serve route metadata and the sitemap directly over HTTP', async
   }
 });
 
-test('sitemap lists only the canonical public pages', () => {
+test('sitemap lists canonical public pages and all public content records', () => {
   assert.match(read('robots.txt'), /^Sitemap: https:\/\/gamecf\.tw\/sitemap\.xml$/m);
   const urls = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
-  assert.deepEqual(urls.sort(), publicPaths.map((path) => origin + path).sort());
+  assert.deepEqual(urls.sort(), [...publicPaths, ...contentManifest.map(page => page.path)].map((path) => origin + path).sort());
+  assert.match(read('robots.txt'), /^Sitemap: https:\/\/mkllbwsxvkcacyztgsgv.supabase.co\/functions\/v1\/sitemap$/m);
+});
+
+test('independent content has readable initial HTML and record-specific metadata', () => {
+  assert.ok(contentManifest.some(page => page.path.startsWith('/news/')));
+  assert.ok(contentManifest.some(page => page.path.startsWith('/cases/')));
+  for (const page of contentManifest.slice(0, 2000)) {
+    const html = read(pageFile(page.path));
+    assert.equal(html.match(/<title>([^<]+)<\/title>/)?.[1], page.title.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;'));
+    assert.equal([...html.matchAll(/rel="canonical"/g)].length, 1);
+    assert.match(html, new RegExp(`href="${origin + page.path}"`));
+    assert.match(html, /<article>/);
+    assert.doesNotMatch(html, /noindex|location\.replace/);
+    const graph = schemaGraph(page.path);
+    const record = graph.find(node => node['@id'] === origin + page.path + '#content');
+    assert.equal(record['@type'], page.path.startsWith('/news/') ? 'NewsArticle' : 'WebPage');
+    assert.equal(record.url, origin + page.path);
+    assert.equal(graph.find(node => node['@type'] === 'BreadcrumbList').itemListElement.length, 3);
+    if (page.path.startsWith('/cases/')) assert.match(html, /<h2>募資數據<\/h2>/);
+  }
+});
+
+test('dynamic sitemap uses content timestamps and excludes invalid or duplicate URLs', () => {
+  assert.deepEqual(publicPagePaths, publicPaths);
+  const id = '12345678-1234-1234-1234-123456789abc';
+  const xml = sitemapXml([{ id, updated_at: '2025-09-01T00:00:00Z' }, { id }, { id: '../admin' }], [{ id, updated_at: 'not-a-date' }]);
+  assert.equal([...xml.matchAll(new RegExp(`<loc>${origin}/news/${id}</loc>`, 'g'))].length, 1);
+  assert.match(xml, /<lastmod>2025-09-01T00:00:00.000Z<\/lastmod>/);
+  assert.equal([...xml.matchAll(/<lastmod>/g)].length, 1);
+  assert.doesNotMatch(xml, /admin|not-a-date/);
+  // Every query result is represented, not just the first Supabase page.
+  const rows = Array.from({ length: 1001 }, (_, index) => ({ id: `12345678-1234-1234-1234-${String(index).padStart(12, '0')}` }));
+  assert.equal([...sitemapXml(rows, []).matchAll(/<loc>/g)].length, publicPaths.length + 1001);
 });
 
 test('admin pages are noindex and share aliases canonicalize to their public page', () => {

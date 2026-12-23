@@ -4,6 +4,8 @@ import { getPageSeo } from "@/lib/page-seo";
 
 export function PageSeo() {
   const { pathname } = useLocation();
+  // Individual content pages own their loading, missing and record-specific metadata.
+  if (/^\/(news|cases)\/[^/]+\/?$/.test(pathname)) return null;
   const { title, meta, canonical, structuredData } = getPageSeo(pathname);
   return (
     <Helmet

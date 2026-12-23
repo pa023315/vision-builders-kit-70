@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Award, ExternalLink, Calendar, Users, DollarSign, TrendingUp } from "lucide-react";
 import { useCrowdfundingCases } from "@/hooks/useCrowdfundingCases";
 import { useGameShowcases } from "@/hooks/useGameShowcases";
+import { Link } from "react-router-dom";
 
 const Cases = () => {
   console.log('Cases component rendered');
@@ -25,7 +26,7 @@ const Cases = () => {
     );
   }
 
-  // 使用實際的案例數據，如果沒有則顯示模擬數據
+  // Only real records can link to independent case pages.
   const featuredCases = crowdfundingCases && crowdfundingCases.length > 0 ? crowdfundingCases.map(caseItem => ({
     id: caseItem.id,
     name: caseItem.name,
@@ -54,37 +55,7 @@ const Cases = () => {
     project_url: caseItem.project_url,
     created_at: caseItem.created_at,
     updated_at: caseItem.updated_at
-  })) : [
-    {
-      id: "demo-1",
-      name: "Bloodstained: Ritual of the Night",
-      description: "由《惡魔城》系列製作人五十嵐孝司打造的精神續作，結合經典2D動作與現代遊戲設計。",
-      amount: "$5,545,991",
-      target: "$500,000",
-      backers: 64853,
-      platform: "Kickstarter",
-      category: "動作冒險",
-      country: "日本",
-      launch_date: "2015-05-11",
-      success_rate: "1109%",
-      highlights: [
-        "製作人知名度極高",
-        "展示完整遊戲原型",
-        "豐富的回饋選項",
-        "定期更新開發進度"
-      ],
-      key_factors: [
-        "強大的IP基礎",
-        "專業的開發團隊",
-        "完整的市場策略",
-        "社群經營得當"
-      ],
-      image_url: "/placeholder.svg",
-      project_url: "https://www.kickstarter.com/projects/iga/bloodstained-ritual-of-the-night",
-      created_at: "2024-01-01",
-      updated_at: "2024-01-01"
-    }
-  ];
+  })) : [];
 
   const caseAnalysis = {
     successFactors: [
@@ -168,7 +139,7 @@ const Cases = () => {
                 </div>
                 
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-xl line-clamp-1">{caseItem.name}</CardTitle>
+                  <CardTitle className="text-xl line-clamp-1"><Link to={`/cases/${caseItem.id}`}>{caseItem.name}</Link></CardTitle>
                   <p className="text-muted-foreground text-sm line-clamp-2">{caseItem.description}</p>
                 </CardHeader>
                 
@@ -204,6 +175,9 @@ const Cases = () => {
                     </div>
                   </div>
                   
+                  <Button variant="outline" size="sm" className="w-full mb-2" asChild>
+                    <Link to={`/cases/${caseItem.id}`}>查看案例詳情</Link>
+                  </Button>
                   {caseItem.project_url ? (
                     <Button variant="outline" size="sm" className="w-full" asChild>
                       <a href={caseItem.project_url} target="_blank" rel="noopener noreferrer">

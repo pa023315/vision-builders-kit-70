@@ -2,5 +2,6 @@ User-agent: *
 Allow: /
 
 Sitemap: https://gamecf.tw/sitemap.xml
+Sitemap: https://mkllbwsxvkcacyztgsgv.supabase.co/functions/v1/sitemap
 
 # 閱讀指南（非爬蟲授權指令）：https://gamecf.tw/llms.txt
