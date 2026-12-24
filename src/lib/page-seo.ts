@@ -15,12 +15,12 @@ export function getDataMethodology(path: string) {
 
 const publicPages = new Map<string, [heading: string, description: string, title?: string]>([
   ["/", [siteName, "探索台灣與全球數位遊戲的群眾募資數據、成功案例與實務指南，並追蹤 Kickstarter 和 CAMPFIRE 的遊戲募資專案。", siteName]],
-  ["/taiwan-data", ["台灣電子遊戲群眾募資數據", "查閱台灣電子遊戲群眾募資的歷年數據、募資金額與專案表現。"]],
+  ["/taiwan-data", ["台灣電子遊戲群眾募資數據", "查閱台灣電子遊戲群眾募資（群眾集資）的年度專案數、成功專案金額與贊助人次，了解統計口徑與常見問答。"]],
   ["/global-data", ["國際電子遊戲群眾募資數據", "比較 Kickstarter 與 CAMPFIRE 的電子遊戲群眾募資數據，探索國際市場與代表專案。"]],
   ["/crowdfunding-tracker", [trackerHeading, trackerDescription, "電子遊戲募資追蹤：Kickstarter 與 CAMPFIRE｜GameCF"]],
   ["/news", ["遊戲募資新聞與深度報導", "掌握電子遊戲群眾募資的最新消息、深度分析與產業觀察。"]],
   ["/cases", ["遊戲群眾募資案例", "查看數位遊戲群眾募資案例，了解募資目標、實際募得金額與支持人數。"]],
-  ["/resources", ["遊戲群眾募資資源與工具", "尋找遊戲群眾募資平台、專案規劃指南與募資準備工具。"]],
+  ["/resources", ["遊戲群眾募資資源與工具", "尋找遊戲群眾募資（群眾集資）平台、專案企劃指南、預算規劃與準備工具，閱讀新手常見問答。"]],
   ["/about", ["關於 GameCF", "了解 GameCF 數位遊戲群眾募資資訊站的創立初衷與團隊。"]],
   ["/changelog", ["GameCF 更新紀錄", "查看 GameCF 的網站功能、資料與內容更新紀錄。"]],
 ]);

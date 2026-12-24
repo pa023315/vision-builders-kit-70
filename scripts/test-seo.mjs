@@ -3,6 +3,43 @@ import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { preview } from 'vite';
 import { sitemapXml, publicPagePaths } from '../supabase/functions/sitemap/xml.mjs';
+import { launchYear, taiwanAnnualRows } from '../src/lib/annual-data.mjs';
+
+test('launch years support spreadsheet serials, whitespace and cross-year start dates', () => {
+  assert.equal(launchYear(' 2025/10/09 12:00 – 2025/11/13 00:00'), 2025);
+  assert.equal(launchYear('2024/10/28 21:00 ~ 2025/01/20'), 2024);
+  assert.equal(launchYear('43643.99930555555'), 2019);
+  assert.equal(launchYear('41973.99930555555'), 2014);
+  assert.equal(launchYear('2025-01-22'), 2025);
+  assert.equal(launchYear('2025年01月22日'), 2025);
+  assert.equal(launchYear(''), null);
+  assert.equal(launchYear('not-a-date'), null);
+});
+
+test('annual counts include failed projects but amounts and backers only include completed projects', () => {
+  const rows = taiwanAnnualRows([
+    { launch_date: '2025/01/22', status: 'completed', amount: 100, backers: 4 },
+    { launch_date: ' 2025/10/09', status: 'failed', amount: 80, backers: 3 },
+    { launch_date: '2025/01/01', status: 'active', amount: 50, backers: 2 },
+    { launch_date: '2026/01/01', status: 'completed', amount: 90, backers: 6 },
+  ]);
+  assert.equal(rows.length, 13);
+  assert.deepEqual(rows.at(-1), { year: 2025, count: 2, completed: 1, failed: 1, amount: 100, backers: 4 });
+});
+
+test('annual tables and shared answers are readable in initial HTML', () => {
+  for (const path of ['/taiwan-data', '/global-data']) {
+    const html = read(pageFile(path));
+    assert.match(html, /<table\b/);
+    assert.match(html, /scope="col"/);
+    assert.match(html, /scope="row"/);
+    assert.match(html, /募資常見問答/);
+  }
+  assert.match(read(pageFile('/taiwan-data')), /成功專案金額（NT\$）/);
+  assert.match(read(pageFile('/global-data')), /贊助金額（百萬美元）/);
+  assert.match(read(pageFile('/global-data')), /CAMPFIRE 尚無年度序列/);
+  assert.match(read(pageFile('/resources')), /群眾募資與群眾集資有什麼不同/);
+});
 
 const dist = new URL('../dist/', import.meta.url);
 const read = (file) => readFileSync(new URL(file, dist), 'utf8');
@@ -156,4 +193,14 @@ test('admin pages are noindex and share aliases canonicalize to their public pag
     assert.doesNotMatch(html, /rel="canonical"/);
   }
   assert.match(read('share/news.html'), /rel="canonical" href="https:\/\/gamecf\.tw\/news"/);
+});
+
+test('legacy share titles and descriptions match public pages', () => {
+  for (const name of ['home', 'about', 'cases', 'global-data', 'news', 'resources', 'taiwan-data']) {
+    const path = name === 'home' ? '/' : '/' + name;
+    const main = read(pageFile(path));
+    const share = read('share/' + name + '.html');
+    assert.equal(share.match(/<title>([^<]*)<\/title>/)[1], main.match(/<title>([^<]*)<\/title>/)[1]);
+    assert.equal(share.match(/name="description" content="([^"]*)"/)[1], main.match(/name="description" content="([^"]*)"/)[1]);
+  }
 });

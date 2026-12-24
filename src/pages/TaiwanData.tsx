@@ -10,6 +10,9 @@ import Highcharts from 'highcharts';
 import { HighchartsReact } from 'highcharts-react-official';
 import { useMemo, useState } from 'react';
 import { taiwanDataMethodology } from '@/lib/page-seo';
+import { taiwanAnnualRows } from '@/lib/annual-data.mjs';
+import AnnualDataTable from '@/components/AnnualDataTable';
+import SeoFaq from '@/components/SeoFaq';
 
 const TaiwanData = () => {
   const { data: allProjectsData, isLoading } = useAllTaiwanProjects();
@@ -26,56 +29,10 @@ const TaiwanData = () => {
     return allProjects.filter(p => p.status === 'completed');
   }, [allProjects]);
 
-  // 動態計算年度專案數量資料（計算所有專案：成功 + 失敗）
-  const yearlyData = useMemo(() => {
-    const yearCounts: { [key: number]: number } = {};
-    taiwanProjects.forEach(p => {
-      if (p.launch_date) {
-        const year = parseInt(p.launch_date.split('-')[0]) || parseInt(p.launch_date.split('/')[0]);
-        if (year >= 2013 && year <= 2025) {
-          yearCounts[year] = (yearCounts[year] || 0) + 1;
-        }
-      }
-    });
-    return Array.from({ length: 13 }, (_, i) => ({
-      year: 2013 + i,
-      count: yearCounts[2013 + i] || 0
-    }));
-  }, [taiwanProjects]);
-
-  // 動態計算年度贊助金額資料（只計算成功專案）
-  const yearlyAmountData = useMemo(() => {
-    const yearAmounts: { [key: number]: number } = {};
-    successfulProjects.forEach(p => {
-      if (p.launch_date) {
-        const year = parseInt(p.launch_date.split('-')[0]) || parseInt(p.launch_date.split('/')[0]);
-        if (year >= 2013 && year <= 2025) {
-          yearAmounts[year] = (yearAmounts[year] || 0) + (p.amount || 0);
-        }
-      }
-    });
-    return Array.from({ length: 13 }, (_, i) => ({
-      year: 2013 + i,
-      amount: yearAmounts[2013 + i] || 0
-    }));
-  }, [successfulProjects]);
-
-  // 動態計算年度贊助人數資料（只計算成功專案）
-  const yearlyBackersData = useMemo(() => {
-    const yearBackers: { [key: number]: number } = {};
-    successfulProjects.forEach(p => {
-      if (p.launch_date) {
-        const year = parseInt(p.launch_date.split('-')[0]) || parseInt(p.launch_date.split('/')[0]);
-        if (year >= 2013 && year <= 2025) {
-          yearBackers[year] = (yearBackers[year] || 0) + (p.backers || 0);
-        }
-      }
-    });
-    return Array.from({ length: 13 }, (_, i) => ({
-      year: 2013 + i,
-      backers: yearBackers[2013 + i] || 0
-    }));
-  }, [successfulProjects]);
+  const annualRows = useMemo(() => taiwanAnnualRows(taiwanProjects), [taiwanProjects]);
+  const yearlyData = annualRows;
+  const yearlyAmountData = annualRows;
+  const yearlyBackersData = annualRows;
 
   // Highcharts 折線圖配置
   const lineOptions = useMemo(() => {
@@ -785,6 +742,8 @@ const TaiwanData = () => {
             </div>
           </CardContent>
         </Card>
+        <AnnualDataTable rows={annualRows} />
+        <SeoFaq path="/taiwan-data" />
       </main>
       <Footer />
     </div>

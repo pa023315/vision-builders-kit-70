@@ -1,3 +1,4 @@
+import SeoFaq from '@/components/SeoFaq';
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -199,6 +200,7 @@ const Resources = () => {
           </CardContent>
         </Card>
 
+        <SeoFaq path="/resources" />
       </main>
       <Footer />
     </div>

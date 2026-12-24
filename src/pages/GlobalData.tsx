@@ -1,3 +1,6 @@
+import AnnualDataTable from '@/components/AnnualDataTable';
+import SeoFaq from '@/components/SeoFaq';
+import { kickstarterAnnualRows } from '@/lib/annual-data.mjs';
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import DataCard from "@/components/DataCard";
@@ -44,21 +47,7 @@ const GlobalData = () => {
       : 0,
   };
 
-  const yearlyFundingData = [
-    { year: "2012", amount: 38 },
-    { year: "2013", amount: 48 },
-    { year: "2014", amount: 20 },
-    { year: "2015", amount: 41.5 },
-    { year: "2016", amount: 17 },
-    { year: "2017", amount: 17 },
-    { year: "2018", amount: 15 },
-    { year: "2019", amount: 16.3 },
-    { year: "2020", amount: 22.9 },
-    { year: "2021", amount: 21.8 },
-    { year: "2022", amount: 20 },
-    { year: "2023", amount: 20.4 },
-    { year: "2024", amount: 26.1 }
-  ];
+  const yearlyFundingData = kickstarterAnnualRows;
 
   return (
     <div className="min-h-screen bg-background">
@@ -189,6 +178,8 @@ const GlobalData = () => {
                 </div>
               </CardContent>
             </Card>
+
+            <AnnualDataTable />
 
             {/* Kickstarter 史上前十名 */}
             <Card>
@@ -372,6 +363,7 @@ const GlobalData = () => {
             </Card>
           </>
         )}
+        <SeoFaq path="/global-data" />
       </main>
       <Footer />
     </div>

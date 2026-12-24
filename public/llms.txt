@@ -10,15 +10,15 @@
 
 ## 核心數據與募資追蹤
 
-- [台灣電子遊戲群眾募資數據](https://gamecf.tw/taiwan-data)：歷年專案數、成功專案贊助金額與贊助人次。
-- [國際電子遊戲群眾募資數據](https://gamecf.tw/global-data)：Kickstarter 與 CAMPFIRE 平台數據及代表專案。
+- [台灣電子遊戲群眾募資數據](https://gamecf.tw/taiwan-data)：2013–2025 年數據表、成功與失敗專案數、成功專案金額與贊助人次；常見問答解釋啟動年歸年與人次口徑。
+- [國際電子遊戲群眾募資數據](https://gamecf.tw/global-data)：Kickstarter 與 CAMPFIRE 平台數據及代表專案；Kickstarter 2012–2024 年金額表（百萬美元），非即時市場數據。CAMPFIRE 尚無年度序列。
 - [電子遊戲群眾募資追蹤](https://gamecf.tw/crowdfunding-tracker)：募資中的專案、進度、支持人數與來源連結。
 
 ## 案例、新聞與指南
 
 - [遊戲群眾募資案例](https://gamecf.tw/cases)：專案目標、實際募資金額與支持人數。
 - [新聞與深度報導](https://gamecf.tw/news)：遊戲募資消息、分析與產業觀察。
-- [募資資源與工具](https://gamecf.tw/resources)：平台、指南與準備工具。
+- [募資資源與工具](https://gamecf.tw/resources)：平台、指南與準備工具，以及群眾募資／群眾集資用語與資料引用常見問答。
 
 ## 網站與引用資訊
 
