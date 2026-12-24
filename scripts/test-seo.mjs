@@ -4,6 +4,31 @@ import { test } from 'node:test';
 import { preview } from 'vite';
 import { sitemapXml, publicPagePaths } from '../supabase/functions/sitemap/xml.mjs';
 import { launchYear, taiwanAnnualRows } from '../src/lib/annual-data.mjs';
+import { articleHtml, articleText, articleHasContent } from '../src/lib/article-content.mjs';
+
+test('legacy news text retains paragraphs and literal characters', () => {
+  assert.equal(articleHtml('第一段 & 資料\n下一行\n\n第二段 < 3'), '<p>第一段 &amp; 資料<br />下一行</p><p>第二段 &lt; 3</p>');
+  assert.equal(articleText('第一段 & 資料\n下一行\n\n第二段 < 3'), '第一段 & 資料\n下一行\n第二段 < 3');
+});
+
+test('article formats survive while scripts and unsafe links are removed', () => {
+  const html = articleHtml('<h2>標題</h2><p><strong>粗體</strong><em>斜體</em><u>底線</u></p><ul><li>項目</li></ul><blockquote>引用</blockquote><a href="https://gamecf.tw">來源</a><a href="javascript:alert(1)">危險</a><img src="https://gamecf.tw/image.png" onerror="alert(1)"><script>alert(1)</script><iframe src="https://example.com"></iframe>');
+  assert.match(html, /<h2>標題<\/h2>/);
+  assert.match(html, /<strong>粗體<\/strong><em>斜體<\/em><u>底線<\/u>/);
+  assert.match(html, /<ul><li>項目<\/li><\/ul>/);
+  assert.match(html, /rel="noopener noreferrer"/);
+  assert.doesNotMatch(html, /javascript:|onerror|<script|<iframe|alert\(1\)/);
+  assert.equal(articleText('<h2>標題</h2><p>募資 &amp; 集資</p>'), '標題\n募資 & 集資');
+});
+
+test('empty article formatting cannot be published as content', () => {
+  assert.equal(articleHasContent('<p><br></p>'), false);
+  assert.equal(articleHasContent('<p> </p>'), false);
+  assert.equal(articleHasContent('<script>alert(1)</script>'), false);
+  assert.equal(articleHasContent('<p>新聞</p>'), true);
+  assert.equal(articleHasContent('<img src="https://gamecf.tw/image.png">'), true);
+  assert.equal(articleHasContent('<img src="javascript:alert(1)">'), false);
+});
 
 test('launch years support spreadsheet serials, whitespace and cross-year start dates', () => {
   assert.equal(launchYear(' 2025/10/09 12:00 – 2025/11/13 00:00'), 2025);

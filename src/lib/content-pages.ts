@@ -1,5 +1,6 @@
 import type { NewsItem, CrowdfundingCase } from "./supabase";
 import { getPageSeo, siteOrigin } from "./page-seo";
+import { articleHtml, articleText } from './article-content.mjs';
 
 export const validContentId = (id = "") => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 export const safeSourceUrl = (value?: string) => {
@@ -13,8 +14,10 @@ export function contentPage(kind: "news" | "cases", item: NewsItem | Crowdfundin
   const news = kind === "news" ? item as NewsItem : undefined;
   const project = kind === "cases" ? item as CrowdfundingCase : undefined;
   const heading = news ? news.title : project!.name;
-  const body = news ? news.content || news.excerpt : project!.description;
-  const description = (news ? news.excerpt || body : body).slice(0, 160);
+  const rawBody = news ? news.content || news.excerpt : project!.description;
+  const body = news ? articleText(rawBody) : rawBody;
+  const bodyHtml = news ? articleHtml(rawBody) : undefined;
+  const description = (news ? articleText(news.excerpt || rawBody) : body).slice(0, 160);
   const path = `/${kind}/${item.id}`;
   const canonical = siteOrigin + path;
   const image = safeSourceUrl(news ? news.featured_image : project!.image_url);
@@ -50,5 +53,5 @@ export function contentPage(kind: "news" | "cases", item: NewsItem | Crowdfundin
     { "@type": "ListItem", position: 2, name: kind === "news" ? "新聞與深度報導" : "經典案例", item: siteOrigin + `/${kind}` },
     { "@type": "ListItem", position: 3, name: heading, item: canonical },
   ] });
-  return { title, heading, description, canonical, meta, structuredData: { "@context": "https://schema.org", "@graph": graph }, body, image, source, news, project };
+  return { title, heading, description, canonical, meta, structuredData: { "@context": "https://schema.org", "@graph": graph }, body, bodyHtml, image, source, news, project };
 }

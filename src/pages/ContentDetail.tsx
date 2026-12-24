@@ -33,7 +33,8 @@ export default function ContentDetail({ kind }: { kind: "news" | "cases" }) {
           {page.news && <p className="text-sm text-muted-foreground mb-6">{page.news.author && `作者：${page.news.author} ｜ `}<time dateTime={page.news.published_at}>{new Date(page.news.published_at).toLocaleDateString("zh-TW", { timeZone: "Asia/Taipei" })}</time></p>}
           {page.project?.project_year && <p className="text-muted-foreground mb-6">募資年度：{page.project.project_year}</p>}
           {page.image && <img src={page.image} alt={page.heading} className="w-full max-h-[480px] object-contain rounded-lg bg-muted mb-8" />}
-          <div className="text-lg leading-relaxed whitespace-pre-wrap break-words mb-8">{page.body}</div>
+          {page.news ? <div className="article-content text-lg mb-8" dangerouslySetInnerHTML={{ __html: page.bodyHtml! }} />
+            : <div className="text-lg leading-relaxed whitespace-pre-wrap break-words mb-8">{page.body}</div>}
           {page.project && <section aria-label="募資數據" className="rounded-lg border p-6 mb-8">
             <h2 className="text-xl font-bold mb-4">募資數據</h2>
             <dl className="grid grid-cols-2 gap-6">{[

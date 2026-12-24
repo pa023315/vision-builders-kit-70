@@ -12,6 +12,8 @@ import { useNews, useCreateNews, useUpdateNews, useDeleteNews } from "@/hooks/us
 import { NewsItem } from "@/lib/supabase";
 import { supabase } from "@/integrations/supabase/client";
 import { ImageUpload } from "@/components/ImageUpload";
+import ArticleEditor from '@/components/ArticleEditor';
+import { articleHtml, articleHasContent } from '@/lib/article-content.mjs';
 
 const CUSTOM_VALUE = "__custom__";
 
@@ -19,6 +21,7 @@ export const NewsAdmin = () => {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editingNews, setEditingNews] = useState<NewsItem | null>(null);
   const [isUrlFetching, setIsUrlFetching] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const [formData, setFormData] = useState({
     title: "",
     content: "",
@@ -52,6 +55,7 @@ export const NewsAdmin = () => {
   }, [news]);
 
   const resetForm = () => {
+    setSubmitError('');
     setFormData({
       title: "",
       content: "",
@@ -69,17 +73,17 @@ export const NewsAdmin = () => {
     setIsCustomCategory(false);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (editingNews) {
-      updateNews.mutate({ id: editingNews.id, ...formData });
-    } else {
-      createNews.mutate(formData);
-    }
-
-    resetForm();
-    setIsAddDialogOpen(false);
+    setSubmitError('');
+    if (!articleHasContent(formData.content)) { setSubmitError('請輸入新聞內容。'); return; }
+    try {
+      const article = { ...formData, content: articleHtml(formData.content) };
+      if (editingNews) await updateNews.mutateAsync({ id: editingNews.id, ...article });
+      else await createNews.mutateAsync(article);
+      resetForm();
+      setIsAddDialogOpen(false);
+    } catch { setSubmitError('儲存失敗，內容已保留，請重試。'); }
   };
 
   const handleEdit = (newsItem: NewsItem) => {
@@ -162,7 +166,7 @@ export const NewsAdmin = () => {
                   新增新聞
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>
                     {editingNews ? "編輯新聞" : "新增新聞"}
@@ -190,13 +194,10 @@ export const NewsAdmin = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="content">內容</Label>
-                    <Textarea
-                      id="content"
-                      className="min-h-[200px]"
+                    <Label htmlFor="news-content-editor">內容</Label>
+                    <ArticleEditor
                       value={formData.content}
-                      onChange={(e) => setFormData({ ...formData, content: e.target.value })}
-                      required
+                      onChange={(content) => setFormData(prev => ({ ...prev, content }))}
                     />
                   </div>
 
@@ -355,11 +356,12 @@ export const NewsAdmin = () => {
                   </div>
 
                   <div className="flex justify-end gap-2">
+                    {submitError && <p role="alert" className="text-sm text-destructive">{submitError}</p>}
                     <Button type="button" variant="outline" onClick={() => setIsAddDialogOpen(false)}>
                       取消
                     </Button>
-                    <Button type="submit">
-                      {editingNews ? "更新" : "發布"}
+                    <Button type="submit" disabled={createNews.isPending || updateNews.isPending}>
+                      {createNews.isPending || updateNews.isPending ? '儲存中...' : editingNews ? "更新" : "發布"}
                     </Button>
                   </div>
                 </form>
@@ -403,6 +405,7 @@ export const NewsAdmin = () => {
                         <Button
                           size="sm"
                           variant="outline"
+                          aria-label={`編輯 ${newsItem.title}`}
                           onClick={() => handleEdit(newsItem)}
                         >
                           <Edit className="h-3 w-3" />
