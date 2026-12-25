@@ -12,10 +12,12 @@ const Index = () => {
       <Header />
       <main>
         <HeroSection />
-        <TimelineSection />
-        <StatsSection />
-        <HighestFundingSection />
         <NewsSection />
+        <StatsSection />
+        <div className="container grid grid-cols-1 gap-10 pt-10 [overflow-wrap:anywhere] md:grid-cols-2 lg:gap-16 lg:pt-12">
+          <HighestFundingSection />
+          <TimelineSection />
+        </div>
       </main>
       <Footer />
     </div>

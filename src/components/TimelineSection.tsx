@@ -1,70 +1,25 @@
-import { Card, CardContent } from "@/components/ui/card";
+const milestones = [
+  { year: "2009", title: "Kickstarter 成立，開創現代群眾募資模式" },
+  { year: "2012", title: "《Double Fine Adventure》募得超過 330 萬美元" },
+  { year: "2015", title: "亞洲群眾募資市場開始蓬勃發展" },
+  { year: "現今", title: "遊戲團隊透過多個平台向全球玩家募資" },
+];
 
-const TimelineSection = () => {
-  const timelineEvents = [
-    {
-      year: "2009年",
-      title: "Kickstarter成立，開創現代群眾募資模式",
-      position: 1
-    },
-    {
-      year: "2012年",
-      title: "《Double Fine Adventure》籌集超過330萬美元，成為里程碑",
-      position: 2
-    },
-    {
-      year: "2015年",
-      title: "亞洲市場開始蓬勃發展",
-      position: 3
-    },
-    {
-      year: "現今",
-      title: "全球化趨勢，多元平台並存",
-      position: 4
-    }
-  ];
-
-  return (
-    <section className="py-16 bg-background">
-      <div className="container">
-        <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold mb-4">群眾募資發展歷程</h2>
-          <p className="text-lg text-muted-foreground">
-            見證數位遊戲群眾募資的重要里程碑
-          </p>
-        </div>
-        
-        <div className="relative max-w-6xl mx-auto">
-          {/* Timeline line */}
-          <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-border transform -translate-y-1/2 z-0"></div>
-          
-          {/* Timeline events */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 relative z-10">
-            {timelineEvents.map((event, index) => (
-              <div key={index} className="flex flex-col items-center">
-                {/* Timeline marker */}
-                <div className="w-12 h-12 bg-primary rounded-lg flex items-center justify-center text-primary-foreground font-bold mb-4 shadow-lg">
-                  {event.position}
-                </div>
-                
-                {/* Event card */}
-                <Card className="w-full max-w-xs h-32 flex flex-col">
-                  <CardContent className="p-4 text-center flex-1 flex flex-col justify-between">
-                    <h3 className="text-lg font-semibold text-primary mb-2">
-                      {event.year}
-                    </h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed">
-                      {event.title}
-                    </p>
-                  </CardContent>
-                </Card>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-};
+const TimelineSection = () => (
+  <section aria-labelledby="timeline-heading">
+    <h2 id="timeline-heading" className="section-heading mb-6">群眾募資發展歷程</h2>
+    <ol className="ml-1.5">
+      {milestones.map(({ year, title }) => (
+        <li
+          key={year}
+          className="relative border-l border-primary/30 pb-6 pl-6 last:border-transparent last:pb-0 before:absolute before:-left-[5px] before:top-2 before:size-[9px] before:rounded-full before:bg-primary before:ring-4 before:ring-background lg:pb-12"
+        >
+          <h3 className="text-lg font-bold leading-6 text-primary">{year}</h3>
+          <p className="mt-1 leading-relaxed text-muted-foreground">{title}</p>
+        </li>
+      ))}
+    </ol>
+  </section>
+);
 
 export default TimelineSection;

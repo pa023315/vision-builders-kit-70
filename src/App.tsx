@@ -2,13 +2,13 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, useLocation, useNavigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { HelmetProvider } from "react-helmet-async";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { PageSeo } from "@/components/PageSeo";
 import { getPageAlias } from "@/lib/page-seo";
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import Index from "./pages/Index";
 import TaiwanData from "./pages/TaiwanData";
 import GlobalData from "./pages/GlobalData";
@@ -37,6 +37,12 @@ const queryClient = new QueryClient({
 function QueryRedirector() {
   const navigate = useNavigate();
   const location = useLocation();
+  const navigationType = useNavigationType();
+
+  // Open a new page at its heading without overriding Back/Forward or in-page anchors.
+  useLayoutEffect(() => {
+    if (navigationType === "PUSH" && !location.hash) window.scrollTo(0, 0);
+  }, [location.pathname, location.hash, navigationType]);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);

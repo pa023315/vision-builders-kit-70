@@ -24,18 +24,17 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    --background: 0 0% 8%; /* Dark background like avalanche */
-    --foreground: 0 0% 95%;
+    --background: 225 10% 8%;
+    --foreground: 40 14% 96%;
 
-    --card: 0 0% 12%;
-    --card-foreground: 0 0% 95%;
+    --card: 225 8% 12%;
+    --card-foreground: var(--foreground);
 
     --popover: 0 0% 12%;
     --popover-foreground: 0 0% 95%;
 
-    /* Warm Beige theme colors */
-    --primary: 37 38% 59%; /* Warm beige primary */
-    --primary-foreground: 0 0% 100%;
+    --primary: 38 73% 68%;
+    --primary-foreground: 30 24% 10%;
     --primary-glow: 37 38% 69%;
 
     --secondary: 0 0% 45%; /* Neutral gray */
@@ -44,20 +43,20 @@ All colors MUST be HSL.
     --accent: 0 0% 25%; /* Dark gray accent */
     --accent-foreground: 0 0% 98%;
 
-    --muted: 0 0% 15%;
-    --muted-foreground: 0 0% 60%;
+    --muted: 225 6% 15%;
+    --muted-foreground: 225 6% 70%;
 
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
 
-    --border: 0 0% 20%;
-    --input: 0 0% 15%;
-    --ring: 37 38% 59%;
+    --border: 225 6% 20%;
+    --input: 225 5% 32%;
+    --ring: var(--primary);
 
-    --radius: 0.25rem;
+    --radius: 0.5rem;
 
     /* Warm Beige theme gradients */
-    --gradient-primary: hsl(37 38% 59%);
+    --gradient-primary: hsl(var(--primary));
     --gradient-accent: hsl(0 0% 25%);
     --gradient-hero: hsl(0 0% 8%);
     
@@ -86,8 +85,8 @@ All colors MUST be HSL.
     --popover-foreground: 0 0% 98%;
 
     /* Dark mode warm beige colors */
-    --primary: 37 38% 64%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 38 73% 68%;
+    --primary-foreground: 30 24% 10%;
     --primary-glow: 37 38% 74%;
 
     --secondary: 0 0% 50%;
@@ -104,10 +103,10 @@ All colors MUST be HSL.
 
     --border: 0 0% 18%;
     --input: 0 0% 12%;
-    --ring: 37 38% 64%;
+    --ring: var(--primary);
 
     /* Dark mode warm beige gradients */
-    --gradient-primary: hsl(37 38% 64%);
+    --gradient-primary: hsl(var(--primary));
     --gradient-accent: hsl(0 0% 30%);
     --gradient-hero: hsl(0 0% 3%);
     
@@ -131,8 +130,14 @@ All colors MUST be HSL.
     @apply border-border;
   }
 
+  html { scroll-padding-top: 5.5rem; }
+
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
+  }
+
+  a:focus-visible {
+    @apply outline outline-2 outline-offset-4 outline-ring;
   }
 
   /* Custom utilities */
@@ -142,9 +147,46 @@ All colors MUST be HSL.
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
+}
 
-  .bg-grid-pattern {
-    background-color: rgba(255,255,255,.02);
-    background-size: 32px 32px;
+@layer components {
+  .tracker-link {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-primary/50 px-3 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 sm:px-4;
+  }
+
+  .tracker-link[aria-current="page"] {
+    @apply bg-primary text-primary-foreground;
+  }
+
+  @container (min-width: 20rem) and (max-width: 22rem) {
+    .tracker-link svg { display: none; }
+  }
+
+  @container (width < 20rem) {
+    .tracker-link { @apply min-w-[44px] px-1; }
+    .tracker-link span { @apply sr-only; }
+    .tracker-link svg { @apply size-5; }
+  }
+
+  .home-hero {
+    background: radial-gradient(ellipse at top, hsl(var(--primary) / 0.09), transparent 72%);
+  }
+
+  @container (min-width: 17rem) {
+    .funding-stats { @apply grid-cols-2; }
+  }
+
+  @container (min-width: 44rem) {
+    .funding-stats { @apply grid-cols-4; }
+  }
+
+  .section-heading {
+    @apply flex items-center gap-3 text-balance text-2xl font-bold sm:text-3xl;
+    overflow-wrap: anywhere;
+  }
+
+  .section-heading::before {
+    content: "";
+    @apply h-[0.9em] w-1 shrink-0 rounded-full bg-primary;
   }
 }

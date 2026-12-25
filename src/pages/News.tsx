@@ -1,141 +1,108 @@
+import { useDeferredValue } from "react";
+import { useSearchParams } from "react-router-dom";
+import { ChevronDown, Search } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import { Card, CardContent } from "@/components/ui/card";
+import NewsGrid from "@/components/NewsGrid";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Search, Filter } from "lucide-react";
-import { useState } from "react";
-import { Link } from "react-router-dom";
 import { useNews } from "@/hooks/useNews";
 
+const pageSize = 12;
+const categories = ["全部", "新聞", "知識"];
+
 const News = () => {
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("全部");
-  
-  const { data: news = [] } = useNews();
+  // Keep the current results when the reader returns from an article.
+  const [params, setParams] = useSearchParams();
+  const searchTerm = params.get("q") || "";
+  const selectedCategory = categories.find((category) => category === params.get("category")) || "全部";
+  const pages = Number(params.get("pages"));
+  const pageCount = Number.isSafeInteger(pages) && pages > 0 ? pages : 1;
+  const visibleCount = pageCount * pageSize;
+  const { data: news = [], isLoading, isError, refetch } = useNews();
 
-  // Category tags for filtering
-  const categories = ["全部", "知識", "新聞"];
+  function updateResults(search: string, category: string, count = 1) {
+    const next = new URLSearchParams();
+    if (search) next.set("q", search);
+    if (category !== "全部") next.set("category", category);
+    if (count > 1) next.set("pages", String(count));
+    setParams(next, { replace: true });
+  }
 
-  const filteredNews = news.filter(newsItem => {
-    const matchesSearch = newsItem.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         newsItem.excerpt.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory = selectedCategory === "全部" || newsItem.category === selectedCategory;
-    return matchesSearch && matchesCategory;
+  const query = useDeferredValue(searchTerm.trim().toLowerCase());
+  const filteredNews = news.filter((item) => {
+    const matchesCategory = selectedCategory === "全部" || (item.category || "新聞") === selectedCategory;
+    return matchesCategory && (!query || item.title.toLowerCase().includes(query) || item.excerpt?.toLowerCase().includes(query));
   });
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="flex min-h-screen flex-col">
       <Header />
-      <main className="container py-8">
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold mb-4">
-            新聞與
-            <span className="text-primary">
-              深度報導
-            </span>
-          </h1>
-          <p className="text-lg text-muted-foreground">
-            掌握數位遊戲群眾集資的最新動態、深度分析與產業洞察
-          </p>
-        </div>
+      <main className="container flex-1 py-8 sm:py-12">
+        <h1 className="text-3xl font-bold sm:text-4xl">
+          新聞與<span className="text-primary">深度報導</span>
+        </h1>
+        <p className="mt-3 text-balance leading-relaxed text-muted-foreground sm:text-lg">
+          掌握數位遊戲群眾募資的最新消息、深度分析與產業觀察。
+        </p>
 
-        {/* 搜尋欄 */}
-        <div className="mb-8">
-          <div className="relative max-w-md">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <div className="my-6 flex flex-col gap-4 sm:my-8 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div role="group" aria-label="新聞分類" className="flex flex-wrap gap-2">
+            {categories.map((category) => (
+              <Button
+                key={category}
+                variant={selectedCategory === category ? "default" : "ghost"}
+                className="h-11 flex-1 px-5 sm:flex-none"
+                aria-pressed={selectedCategory === category}
+                onClick={() => updateResults(searchTerm, category)}
+              >
+                {category}
+              </Button>
+            ))}
+          </div>
+          <div className="relative sm:w-80">
+            <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="搜尋新聞標題或內容..."
+              type="search"
+              aria-label="搜尋新聞標題或摘要"
+              placeholder="搜尋新聞標題或摘要"
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
+              onChange={(event) => updateResults(event.target.value, selectedCategory)}
+              className="h-11 bg-card pl-11"
             />
           </div>
         </div>
 
-        {/* 分類篩選標籤 */}
-        <div className="flex flex-wrap gap-2 mb-8">
-          {categories.map((category) => (
-            <Badge
-              key={category}
-              variant={selectedCategory === category ? "default" : "secondary"}
-              className={`px-4 py-2 text-sm cursor-pointer transition-all hover:scale-105 ${
-                selectedCategory === category
-                  ? "bg-primary text-primary-foreground" 
-                  : "bg-muted hover:bg-muted/80"
-              }`}
-              onClick={() => setSelectedCategory(category)}
+        {news.length > 0 && !filteredNews.length ? (
+          <div className="space-y-4 py-12 text-center">
+            <p role="status">找不到符合條件的新聞</p>
+            <Button variant="outline" size="lg" onClick={() => updateResults("", "全部")}>
+              清除篩選
+            </Button>
+          </div>
+        ) : (
+          <NewsGrid
+            items={filteredNews.slice(0, visibleCount)}
+            heading="h2"
+            isLoading={isLoading}
+            isError={isError}
+            onRetry={() => refetch()}
+          />
+        )}
+
+        {filteredNews.length > visibleCount && (
+          <div className="mt-8 text-center">
+            <Button
+              variant="outline"
+              size="lg"
+              className="max-w-full whitespace-normal px-4"
+              onClick={() => updateResults(searchTerm, selectedCategory, pageCount + 1)}
             >
-              {category}
-            </Badge>
-          ))}
-        </div>
-
-        {/* 新聞網格 */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-8">
-          {filteredNews.map((news, index) => (
-            <Card 
-              key={news.id} 
-              className="group overflow-hidden border-0 bg-card/50 hover:bg-card hover:shadow-xl transition-all duration-300 cursor-pointer backdrop-blur-sm"
-            >
-              <Link to={`/news/${news.id}`} className="block" aria-label={news.title}>
-              <div className="relative">
-                {/* 主圖片 */}
-                <div className="aspect-[4/3] overflow-hidden">
-                  <img 
-                    src={news.featured_image || "/placeholder.svg"} 
-                    alt={news.title}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                  />
-                  {/* 漸變遮罩 */}
-                  <div className="absolute inset-0 bg-black/60" />
-                </div>
-
-                {/* 分類標籤 */}
-                <Badge 
-                  className={`absolute top-3 left-3 backdrop-blur-sm border-0 ${
-                    news.category === "知識" 
-                      ? "bg-primary/90 text-primary-foreground"
-                      : "bg-gray-500/90 text-white"
-                  }`}
-                >
-                  {news.category || "新聞"}
-                </Badge>
-
-                {/* 內容覆蓋 */}
-                <CardContent className="absolute bottom-0 left-0 right-0 p-4 text-white">
-                  <h3 className="font-bold text-sm mb-3 line-clamp-2 leading-tight">
-                    {news.title}
-                  </h3>
-                  
-                  {/* 發布日期 */}
-                  <div className="text-xs opacity-80">
-                    {new Date(news.published_at).toLocaleDateString('zh-TW', { 
-                      month: 'numeric', 
-                      day: 'numeric' 
-                    })}
-                  </div>
-                  
-                  {/* 作者信息 */}
-                  <div className="text-xs opacity-60 mt-2">
-                    作者：{news.author || "未知作者"}
-                  </div>
-                </CardContent>
-              </div>
-              </Link>
-            </Card>
-          ))}
-        </div>
-
-
-        {/* 載入更多 */}
-        <div className="text-center">
-          <Button variant="outline" size="lg" className="group">
-            載入更多新聞
-            <span className="ml-2 transition-transform group-hover:translate-y-1">↓</span>
-          </Button>
-        </div>
+              載入更多新聞
+              <ChevronDown aria-hidden="true" />
+            </Button>
+          </div>
+        )}
       </main>
       <Footer />
     </div>
