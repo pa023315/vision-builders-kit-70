@@ -1,0 +1,9 @@
+{
+  "name": "gamecf-crowdfunding-tracker",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@supabase/supabase-js": "2.56.0",
+    "acorn": "8.15.0"
+  }
+}

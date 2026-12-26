@@ -22,9 +22,12 @@ jobs:
         with:
           node-version: 20
           cache: npm
+          cache-dependency-path: scripts/crowdfunding/package-lock.json
 
-      - name: Install dependencies
-        run: npm ci
+      # Keep daily updates independent of Lovable's frontend dependency changes.
+      - name: Install tracker dependencies
+        working-directory: scripts/crowdfunding
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Run tracker checks
         run: npm run tracker:test
